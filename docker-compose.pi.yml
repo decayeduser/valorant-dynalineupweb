@@ -1,0 +1,64 @@
+# Lightweight Raspberry Pi 5 stack (solver + PostgreSQL only).
+# Frontend is hosted statically on GitHub Pages; in-memory moka caching replaces Redis.
+# Strict CPU/RAM caps prevent interfering with other services running on the same Pi.
+#
+# Usage:
+#   cp .env.example .env   # set ADMIN_TOKEN, CORS_ORIGIN=https://<user>.github.io, SOLVER_PORT=8091
+#   docker compose -f docker-compose.pi.yml up -d --build
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    cpus: "1.0"
+    mem_limit: 384m
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dvalo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dvalo_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-dvalolineup}
+    # Isolated inside Docker network (not exposed on host ports to avoid conflicts)
+    volumes:
+      - pg_data_pi:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dvalo} -d ${POSTGRES_DB:-dvalolineup}"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  solver:
+    build:
+      context: .
+      dockerfile: apps/solver/Dockerfile
+      args:
+        # Limit parallel rustc jobs during build so a 4 GB Pi 5 won't OOM other services
+        CARGO_BUILD_JOBS: ${CARGO_BUILD_JOBS:-2}
+    restart: unless-stopped
+    cpus: "2.0"
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      RUST_LOG: ${RUST_LOG:-dvalolineup_solver=info,tower_http=info}
+      ASSETS_DIR: /app/assets
+      DATABASE_URL: postgres://${POSTGRES_USER:-dvalo}:${POSTGRES_PASSWORD:-dvalo_dev_pass}@postgres:5432/${POSTGRES_DB:-dvalolineup}
+      # Origin ONLY (no repo subpath or trailing slash), e.g. https://username.github.io
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-change-this-strong-random-token}
+      RAYON_THREADS: ${RAYON_THREADS:-2}
+      SOLVER_TIMEOUT_MS: ${SOLVER_TIMEOUT_MS:-450}
+      CACHE_MAX_ENTRIES: ${CACHE_MAX_ENTRIES:-8000}
+      CACHE_TTL_SECS: ${CACHE_TTL_SECS:-900}
+      RATE_LIMIT_RPS: ${RATE_LIMIT_RPS:-6}
+      RATE_LIMIT_BURST: ${RATE_LIMIT_BURST:-15}
+    volumes:
+      - ./assets:/app/assets:ro
+    ports:
+      # Bound to localhost so Cloudflare Tunnel / Caddy / Nginx handles HTTPS cleanly
+      - "127.0.0.1:${SOLVER_PORT:-8091}:8080"
+
+volumes:
+  pg_data_pi:

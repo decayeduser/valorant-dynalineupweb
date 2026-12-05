@@ -1,0 +1,562 @@
+[
+  {
+    "slug": "sova",
+    "name": "Sova",
+    "role": "Initiator",
+    "accent_color": "#38bdf8",
+    "abilities": [
+      {
+        "id": "sova-recon-bolt",
+        "agent_slug": "sova",
+        "slug": "recon-bolt",
+        "name": "Recon Bolt",
+        "slot": "E",
+        "tier": 2,
+        "description": "Multi-charge sonar bolt supporting 0, 1, or 2 specular bounces off solid walls and floors.",
+        "physics_model": "multi_charge_bounce",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [15.5, 22.8, 30.2, 38.5],
+          "gravity": 14.2,
+          "linear_drag": 0.0,
+          "max_bounces": 2,
+          "restitution": 0.96,
+          "bounce_friction": 0.02,
+          "floor_detonate_min_ny": 1.1,
+          "projectile_radius": 0.03,
+          "max_flight_time": 12.0,
+          "throw_offset_forward": 0.35,
+          "throw_offset_up": -0.05,
+          "jump_throw_vz": 4.2,
+          "run_throw_v_fwd": 2.4,
+          "effect_radius": 6.0,
+          "color_hex": "#38bdf8"
+        }
+      },
+      {
+        "id": "sova-shock-bolt",
+        "agent_slug": "sova",
+        "slug": "shock-bolt",
+        "name": "Shock Bolt",
+        "slot": "Q",
+        "tier": 2,
+        "description": "High-voltage multi-charge arrow sharing Recon Bolt ballistics with a compact shock blast radius.",
+        "physics_model": "multi_charge_bounce",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [15.5, 22.8, 30.2, 38.5],
+          "gravity": 14.2,
+          "linear_drag": 0.0,
+          "max_bounces": 2,
+          "restitution": 0.96,
+          "bounce_friction": 0.02,
+          "floor_detonate_min_ny": 1.1,
+          "projectile_radius": 0.03,
+          "max_flight_time": 12.0,
+          "throw_offset_forward": 0.35,
+          "throw_offset_up": -0.05,
+          "jump_throw_vz": 4.2,
+          "run_throw_v_fwd": 2.4,
+          "effect_radius": 3.2,
+          "color_hex": "#60a5fa"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "viper",
+    "name": "Viper",
+    "role": "Controller",
+    "accent_color": "#22c55e",
+    "abilities": [
+      {
+        "id": "viper-snake-bite",
+        "agent_slug": "viper",
+        "slug": "snake-bite",
+        "name": "Snake Bite",
+        "slot": "C",
+        "tier": 1,
+        "description": "Long-range chemical canister that ricochets off vertical walls and shatters on horizontal floors.",
+        "physics_model": "parabolic_detonate",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [25.0],
+          "gravity": 13.8,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.55,
+          "bounce_friction": 0.15,
+          "floor_detonate_min_ny": 0.65,
+          "projectile_radius": 0.06,
+          "max_flight_time": 10.0,
+          "throw_offset_forward": 0.3,
+          "throw_offset_up": -0.04,
+          "jump_throw_vz": 4.6,
+          "run_throw_v_fwd": 2.6,
+          "effect_radius": 4.5,
+          "color_hex": "#22c55e"
+        }
+      },
+      {
+        "id": "viper-poison-cloud",
+        "agent_slug": "viper",
+        "slug": "poison-cloud",
+        "name": "Poison Cloud",
+        "slot": "Q",
+        "tier": 1,
+        "description": "Heavier gas emitter orb suited for one-ways and mid-range post-plant smoke lineups.",
+        "physics_model": "parabolic_detonate",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [19.5],
+          "gravity": 16.4,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.4,
+          "bounce_friction": 0.25,
+          "floor_detonate_min_ny": 0.72,
+          "projectile_radius": 0.09,
+          "max_flight_time": 9.0,
+          "throw_offset_forward": 0.3,
+          "throw_offset_up": -0.04,
+          "jump_throw_vz": 4.4,
+          "run_throw_v_fwd": 2.4,
+          "effect_radius": 4.5,
+          "color_hex": "#10b981"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "brimstone",
+    "name": "Brimstone",
+    "role": "Controller",
+    "accent_color": "#f97316",
+    "abilities": [
+      {
+        "id": "brimstone-incendiary",
+        "agent_slug": "brimstone",
+        "slug": "incendiary",
+        "name": "Incendiary",
+        "slot": "Q",
+        "tier": 1,
+        "description": "High-velocity molly launcher bouncing sharply off walls before igniting on flat ground.",
+        "physics_model": "parabolic_detonate",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [25.6],
+          "gravity": 14.0,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.72,
+          "bounce_friction": 0.1,
+          "floor_detonate_min_ny": 0.7,
+          "projectile_radius": 0.07,
+          "max_flight_time": 10.5,
+          "throw_offset_forward": 0.35,
+          "throw_offset_up": -0.05,
+          "jump_throw_vz": 4.5,
+          "run_throw_v_fwd": 2.6,
+          "effect_radius": 4.2,
+          "color_hex": "#f97316"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "killjoy",
+    "name": "Killjoy",
+    "role": "Sentinel",
+    "accent_color": "#eab308",
+    "abilities": [
+      {
+        "id": "killjoy-nanoswarm",
+        "agent_slug": "killjoy",
+        "slug": "nanoswarm",
+        "name": "Nanoswarm",
+        "slot": "C",
+        "tier": 1,
+        "description": "Covert grenade landing cleanly on flat surfaces with modest range and soft wall bounce.",
+        "physics_model": "parabolic_detonate",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [20.5],
+          "gravity": 15.8,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.45,
+          "bounce_friction": 0.2,
+          "floor_detonate_min_ny": 0.72,
+          "projectile_radius": 0.07,
+          "max_flight_time": 9.0,
+          "throw_offset_forward": 0.28,
+          "throw_offset_up": -0.04,
+          "jump_throw_vz": 4.4,
+          "run_throw_v_fwd": 2.4,
+          "effect_radius": 4.5,
+          "color_hex": "#eab308"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "kayo",
+    "name": "KAY/O",
+    "role": "Initiator",
+    "accent_color": "#6366f1",
+    "abilities": [
+      {
+        "id": "kayo-fragment",
+        "agent_slug": "kayo",
+        "slug": "frag-ment",
+        "name": "FRAG/ment",
+        "slot": "C",
+        "tier": 1,
+        "description": "Explosive fragment mirroring heavy grenade ballistics for post-plant denial and wall banks.",
+        "physics_model": "parabolic_detonate",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [22.4],
+          "gravity": 15.2,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.58,
+          "bounce_friction": 0.14,
+          "floor_detonate_min_ny": 0.72,
+          "projectile_radius": 0.07,
+          "max_flight_time": 9.5,
+          "throw_offset_forward": 0.3,
+          "throw_offset_up": -0.04,
+          "jump_throw_vz": 4.5,
+          "run_throw_v_fwd": 2.5,
+          "effect_radius": 4.5,
+          "color_hex": "#818cf8"
+        }
+      },
+      {
+        "id": "kayo-zero-point",
+        "agent_slug": "kayo",
+        "slug": "zero-point",
+        "name": "ZERO/point",
+        "slot": "E",
+        "tier": 1,
+        "description": "Suppression blade flying fast along a clean 0-bounce arc and sticking to the first solid surface.",
+        "physics_model": "parabolic_detonate",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [29.5],
+          "gravity": 13.5,
+          "linear_drag": 0.0,
+          "max_bounces": 0,
+          "restitution": 0.0,
+          "bounce_friction": 1.0,
+          "floor_detonate_min_ny": -1.1,
+          "projectile_radius": 0.04,
+          "max_flight_time": 10.0,
+          "throw_offset_forward": 0.35,
+          "throw_offset_up": -0.03,
+          "jump_throw_vz": 4.2,
+          "run_throw_v_fwd": 2.2,
+          "effect_radius": 8.0,
+          "color_hex": "#6366f1"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "gekko",
+    "name": "Gekko",
+    "role": "Initiator",
+    "accent_color": "#a3e635",
+    "abilities": [
+      {
+        "id": "gekko-mosh-pit",
+        "agent_slug": "gekko",
+        "slug": "mosh-pit",
+        "name": "Mosh Pit",
+        "slot": "C",
+        "tier": 1,
+        "description": "Wide-radius duplicating glob that shares mid-heavy grenade ballistics.",
+        "physics_model": "parabolic_detonate",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [21.8],
+          "gravity": 15.0,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.5,
+          "bounce_friction": 0.18,
+          "floor_detonate_min_ny": 0.68,
+          "projectile_radius": 0.08,
+          "max_flight_time": 9.5,
+          "throw_offset_forward": 0.3,
+          "throw_offset_up": -0.04,
+          "jump_throw_vz": 4.5,
+          "run_throw_v_fwd": 2.5,
+          "effect_radius": 5.2,
+          "color_hex": "#a3e635"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "sage",
+    "name": "Sage",
+    "role": "Sentinel",
+    "accent_color": "#2dd4bf",
+    "abilities": [
+      {
+        "id": "sage-slow-orb",
+        "agent_slug": "sage",
+        "slug": "slow-orb",
+        "name": "Slow Orb",
+        "slot": "Q",
+        "tier": 1,
+        "description": "Radianite orb that banks cleanly off walls and shatters into a wide slowing field on floors.",
+        "physics_model": "parabolic_detonate",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [22.2],
+          "gravity": 14.8,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.68,
+          "bounce_friction": 0.12,
+          "floor_detonate_min_ny": 0.68,
+          "projectile_radius": 0.08,
+          "max_flight_time": 9.5,
+          "throw_offset_forward": 0.3,
+          "throw_offset_up": -0.04,
+          "jump_throw_vz": 4.4,
+          "run_throw_v_fwd": 2.4,
+          "effect_radius": 5.0,
+          "color_hex": "#2dd4bf"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "deadlock",
+    "name": "Deadlock",
+    "role": "Sentinel",
+    "accent_color": "#94a3b8",
+    "abilities": [
+      {
+        "id": "deadlock-gravnet",
+        "agent_slug": "deadlock",
+        "slug": "gravnet",
+        "name": "GravNet",
+        "slot": "C",
+        "tier": 1,
+        "description": "Nanowire grenade detonating on floor contact to trap defenders.",
+        "physics_model": "parabolic_detonate",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [22.0],
+          "gravity": 15.1,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.52,
+          "bounce_friction": 0.18,
+          "floor_detonate_min_ny": 0.65,
+          "projectile_radius": 0.07,
+          "max_flight_time": 9.5,
+          "throw_offset_forward": 0.3,
+          "throw_offset_up": -0.04,
+          "jump_throw_vz": 4.4,
+          "run_throw_v_fwd": 2.4,
+          "effect_radius": 6.0,
+          "color_hex": "#cbd5e1"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "cypher",
+    "name": "Cypher",
+    "role": "Sentinel",
+    "accent_color": "#e2e8f0",
+    "abilities": [
+      {
+        "id": "cypher-cyber-cage",
+        "agent_slug": "cypher",
+        "slug": "cyber-cage",
+        "name": "Cyber Cage",
+        "slot": "Q",
+        "tier": 1,
+        "description": "Compact deployable cage ideal for elevated one-way ledges and tight site blocks.",
+        "physics_model": "parabolic_detonate",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [18.4],
+          "gravity": 16.8,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.35,
+          "bounce_friction": 0.28,
+          "floor_detonate_min_ny": 0.72,
+          "projectile_radius": 0.08,
+          "max_flight_time": 8.0,
+          "throw_offset_forward": 0.28,
+          "throw_offset_up": -0.04,
+          "jump_throw_vz": 4.2,
+          "run_throw_v_fwd": 2.2,
+          "effect_radius": 3.8,
+          "color_hex": "#e2e8f0"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "raze",
+    "name": "Raze",
+    "role": "Duelist",
+    "accent_color": "#fb923c",
+    "abilities": [
+      {
+        "id": "raze-paint-shells",
+        "agent_slug": "raze",
+        "slug": "paint-shells",
+        "name": "Paint Shells",
+        "slot": "E",
+        "tier": 2,
+        "description": "Cluster grenade suited for aggressive 0- and 1-bounce corner clears.",
+        "physics_model": "parabolic_detonate",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [21.6],
+          "gravity": 15.4,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.65,
+          "bounce_friction": 0.14,
+          "floor_detonate_min_ny": 0.74,
+          "projectile_radius": 0.07,
+          "max_flight_time": 4.5,
+          "throw_offset_forward": 0.3,
+          "throw_offset_up": -0.04,
+          "jump_throw_vz": 4.5,
+          "run_throw_v_fwd": 2.6,
+          "effect_radius": 4.2,
+          "color_hex": "#fb923c"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "phoenix",
+    "name": "Phoenix",
+    "role": "Duelist",
+    "accent_color": "#fb7185",
+    "abilities": [
+      {
+        "id": "phoenix-hot-hands",
+        "agent_slug": "phoenix",
+        "slug": "hot-hands",
+        "name": "Hot Hands",
+        "slot": "E",
+        "tier": 3,
+        "description": "Fireball that drops straight down onto the ground once its ~1.5 s air-time fuse expires.",
+        "physics_model": "time_capped_drop",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [21.5],
+          "gravity": 12.2,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.55,
+          "bounce_friction": 0.15,
+          "floor_detonate_min_ny": 0.68,
+          "projectile_radius": 0.07,
+          "max_flight_time": 1.5,
+          "throw_offset_forward": 0.3,
+          "throw_offset_up": -0.04,
+          "jump_throw_vz": 4.2,
+          "run_throw_v_fwd": 2.4,
+          "effect_radius": 4.0,
+          "color_hex": "#fb7185"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "fade",
+    "name": "Fade",
+    "role": "Initiator",
+    "accent_color": "#c084fc",
+    "abilities": [
+      {
+        "id": "fade-haunt",
+        "agent_slug": "fade",
+        "slug": "haunt",
+        "name": "Haunt",
+        "slot": "E",
+        "tier": 3,
+        "description": "Nightmare watcher orb that drops vertically after its ~1.5 s flight cap to perch on roofs and ledges.",
+        "physics_model": "time_capped_drop",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [24.2],
+          "gravity": 11.8,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.5,
+          "bounce_friction": 0.15,
+          "floor_detonate_min_ny": 0.68,
+          "projectile_radius": 0.08,
+          "max_flight_time": 1.55,
+          "throw_offset_forward": 0.3,
+          "throw_offset_up": -0.04,
+          "jump_throw_vz": 4.4,
+          "run_throw_v_fwd": 2.5,
+          "effect_radius": 6.5,
+          "color_hex": "#c084fc"
+        }
+      },
+      {
+        "id": "fade-seize",
+        "agent_slug": "fade",
+        "slug": "seize",
+        "name": "Seize",
+        "slot": "Q",
+        "tier": 3,
+        "description": "Tether knot sharing Haunt's air-time vertical drop profile for roof-clearing executes.",
+        "physics_model": "time_capped_drop",
+        "calibration_status": "estimated",
+        "patch_version": "9.10",
+        "config": {
+          "charge_speeds": [23.5],
+          "gravity": 12.2,
+          "linear_drag": 0.0,
+          "max_bounces": 1,
+          "restitution": 0.5,
+          "bounce_friction": 0.15,
+          "floor_detonate_min_ny": 0.68,
+          "projectile_radius": 0.08,
+          "max_flight_time": 1.5,
+          "throw_offset_forward": 0.3,
+          "throw_offset_up": -0.04,
+          "jump_throw_vz": 4.4,
+          "run_throw_v_fwd": 2.5,
+          "effect_radius": 5.5,
+          "color_hex": "#a855f7"
+        }
+      }
+    ]
+  }
+]

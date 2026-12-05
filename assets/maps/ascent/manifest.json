@@ -1,0 +1,32 @@
+{
+  "slug": "ascent",
+  "name": "Ascent \u2014 A Site",
+  "subtitle": "Starter stylized low-poly blockout (A Lobby, A Main, Wine, Site, Heaven, Hell, Tree, CT)",
+  "version": "1.0.0",
+  "visual_glb_url": "/assets/maps/ascent/visual.glb",
+  "collision_glb_file": "collision.glb",
+  "minimap_url": "/assets/maps/ascent/minimap.svg",
+  "minimap_transform": {
+    "min_x": -28.0,
+    "max_x": 28.0,
+    "min_z": -26.0,
+    "max_z": 26.0,
+    "width": 560,
+    "height": 520
+  },
+  "bounds": {
+    "min": [
+      -28.0,
+      -0.5,
+      -26.0
+    ],
+    "max": [
+      28.0,
+      24.0,
+      26.0
+    ]
+  },
+  "default_eye_height_stand": 1.5,
+  "default_eye_height_crouch": 1.05,
+  "is_published": true
+}

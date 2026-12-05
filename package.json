@@ -1,0 +1,15 @@
+{
+  "name": "dvalolineup",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dynamic 3D Valorant projectile lineup calculator powered by Rust (Axum + parry3d) and Next.js + Three.js",
+  "scripts": {
+    "dev:web": "pnpm --filter @dvalolineup/web dev",
+    "build:web": "pnpm --filter @dvalolineup/web build",
+    "lint:web": "pnpm --filter @dvalolineup/web lint",
+    "dev:solver": "cargo run --manifest-path apps/solver/Cargo.toml -- serve",
+    "test:solver": "cargo test --manifest-path apps/solver/Cargo.toml",
+    "validate:maps": "cargo run --manifest-path apps/solver/Cargo.toml -- validate-map assets/maps/ascent",
+    "gen:blockout": "python3 scripts/generate_ascent_blockout.py"
+  }
+}

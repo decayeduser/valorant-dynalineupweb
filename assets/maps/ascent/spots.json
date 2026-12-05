@@ -1,0 +1,362 @@
+[
+  {
+    "id": "ascent-atk-lobby-fountain",
+    "map_slug": "ascent",
+    "slug": "lobby-fountain",
+    "label": "A Lobby Fountain Corner",
+    "zone": "A Lobby",
+    "side": "attack",
+    "position": [
+      1.1,
+      0.0,
+      21.6
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Wedge against the SW corner of the A Lobby stone fountain block. Open sky over A Main.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-atk-lobby-back-wall",
+    "map_slug": "ascent",
+    "slug": "lobby-back-wall",
+    "label": "A Lobby Back Wall",
+    "zone": "A Lobby",
+    "side": "attack",
+    "position": [
+      7.5,
+      0.0,
+      23.4
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Tuck straight back against the south retaining wall opposite the A Main lane.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-atk-lobby-gelato",
+    "map_slug": "ascent",
+    "slug": "lobby-gelato",
+    "label": "Gelato Box Corner",
+    "zone": "A Lobby",
+    "side": "attack",
+    "position": [
+      -7.9,
+      0.0,
+      17.2
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Post-plant safe anchor pinned to the SE corner of Gelato crate.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-atk-main-bike",
+    "map_slug": "ascent",
+    "slug": "main-bike",
+    "label": "A Main Bike Crate",
+    "zone": "A Main",
+    "side": "attack",
+    "position": [
+      -1.1,
+      0.0,
+      14.5
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Flush against the back-right corner of the Radianite crate just outside the A Main overhang.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-atk-main-back",
+    "map_slug": "ascent",
+    "slug": "main-back",
+    "label": "A Main Open Pocket",
+    "zone": "A Main",
+    "side": "attack",
+    "position": [
+      3.5,
+      0.0,
+      16.0
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Center-lane open-sky anchor behind the A Main overhang for high arcs and direct doorway shots.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-atk-main-orb",
+    "map_slug": "ascent",
+    "slug": "main-orb",
+    "label": "A Main Orb Cubby",
+    "zone": "A Main",
+    "side": "attack",
+    "position": [
+      -3.1,
+      0.0,
+      9.6
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": false,
+    "notes": "Under roof overhang \u2014 suited for low-arc bank shots and Sova doorway bounces.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-atk-main-entry-right",
+    "map_slug": "ascent",
+    "slug": "main-entry-right",
+    "label": "A Main Choke Right",
+    "zone": "A Main",
+    "side": "attack",
+    "position": [
+      6.1,
+      0.0,
+      9.7
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": false,
+    "notes": "Right doorframe of A Main facing Generator and Back-Site bounce wall.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-atk-wine-corner",
+    "map_slug": "ascent",
+    "slug": "wine-corner",
+    "label": "Wine Deep Pocket",
+    "zone": "Wine",
+    "side": "attack",
+    "position": [
+      10.0,
+      0.0,
+      14.0
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Safe Wine corner facing the A Main entrance and open sky.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-atk-wine-front",
+    "map_slug": "ascent",
+    "slug": "wine-front",
+    "label": "Wine Front Wall",
+    "zone": "Wine",
+    "side": "attack",
+    "position": [
+      11.2,
+      0.0,
+      9.6
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Pressed against the north Wine wall for high post-plant mollies over site.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-atk-cat-south",
+    "map_slug": "ascent",
+    "slug": "cat-south",
+    "label": "Catwalk South Corner",
+    "zone": "Catwalk",
+    "side": "attack",
+    "position": [
+      -15.2,
+      0.6,
+      15.8
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Elevated Catwalk lip ideal for cross-site clears into Dice, Gen, and Heaven.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-atk-cat-pillar",
+    "map_slug": "ascent",
+    "slug": "cat-pillar",
+    "label": "Catwalk Pillar Anchor",
+    "zone": "Catwalk",
+    "side": "attack",
+    "position": [
+      -15.2,
+      0.6,
+      5.4
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Pinned directly behind the west courtyard pillar looking toward A Site skyline.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-atk-tiles-wall",
+    "map_slug": "ascent",
+    "slug": "tiles-wall",
+    "label": "Tiles Connector Wall",
+    "zone": "A Lobby",
+    "side": "attack",
+    "position": [
+      -6.0,
+      0.0,
+      11.2
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Against the west side of the A Main dividing wall under clear sky.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-def-heaven-window",
+    "map_slug": "ascent",
+    "slug": "heaven-window",
+    "label": "Heaven Window Right",
+    "zone": "Heaven",
+    "side": "defense",
+    "position": [
+      13.2,
+      3.6,
+      -1.2
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": false,
+    "notes": "Tucked on the south frame of the Heaven railing overlooking A Site and A Main choke.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-def-heaven-back",
+    "map_slug": "ascent",
+    "slug": "heaven-back",
+    "label": "Heaven Back Corner",
+    "zone": "Heaven",
+    "side": "defense",
+    "position": [
+      19.8,
+      3.6,
+      -8.6
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": false,
+    "notes": "Safe retake anchor deep inside Heaven along the east wall.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-def-ct-ticket",
+    "map_slug": "ascent",
+    "slug": "ct-ticket",
+    "label": "CT Ticket Crate",
+    "zone": "CT Spawn",
+    "side": "defense",
+    "position": [
+      12.3,
+      0.0,
+      -16.2
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Open-sky retake spot flush against the west face of CT Ticket box.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-def-ct-arch",
+    "map_slug": "ascent",
+    "slug": "ct-arch",
+    "label": "CT Spawn Back Arch",
+    "zone": "CT Spawn",
+    "side": "defense",
+    "position": [
+      22.8,
+      0.0,
+      -21.8
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Deep defender anchor for early round A Main info darts over Heaven roof.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-def-hell-corner",
+    "map_slug": "ascent",
+    "slug": "hell-corner",
+    "label": "Hell Deep Corner",
+    "zone": "Hell",
+    "side": "defense",
+    "position": [
+      19.5,
+      0.0,
+      2.6
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": false,
+    "notes": "Under Heaven deck \u2014 bounce-only clearing angles into Default & Dice.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-def-backsite",
+    "map_slug": "ascent",
+    "slug": "backsite-corner",
+    "label": "Back Site Corner",
+    "zone": "A Site",
+    "side": "both",
+    "position": [
+      -7.4,
+      0.0,
+      -8.9
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Safe anchor in the NW corner of A Site tucked behind Generator.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-def-tree-switch",
+    "map_slug": "ascent",
+    "slug": "tree-switch",
+    "label": "Tree Switch Box",
+    "zone": "Tree",
+    "side": "both",
+    "position": [
+      -13.2,
+      0.0,
+      -7.5
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": false,
+    "notes": "Inside Tree doorway facing A Site and Heaven window.",
+    "ref_image_url": null
+  },
+  {
+    "id": "ascent-def-garden-back",
+    "map_slug": "ascent",
+    "slug": "garden-back",
+    "label": "Garden Open Wall",
+    "zone": "Garden",
+    "side": "defense",
+    "position": [
+      -24.5,
+      0.0,
+      -12.8
+    ],
+    "eye_height_stand": 1.5,
+    "eye_height_crouch": 1.05,
+    "supports_jump": true,
+    "notes": "Open sky outside Tree for safe retake arrows and mollies over the Tree roof.",
+    "ref_image_url": null
+  }
+]

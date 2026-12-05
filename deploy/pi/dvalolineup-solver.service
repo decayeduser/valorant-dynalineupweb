@@ -1,0 +1,31 @@
+[Unit]
+Description=DValoLineup Rust 3D Physics Solver
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dull
+Group=dull
+WorkingDirectory=/home/dull/dvalolineup
+EnvironmentFile=/home/dull/dvalolineup/.env
+ExecStart=/home/dull/dvalolineup/apps/solver/target/release/solver serve
+Restart=on-failure
+RestartSec=3
+
+# Resource caps to keep co-hosted services (e.g. brawl_draft_ai) responsive
+Nice=10
+CPUQuota=200%
+MemoryMax=512M
+MemoryHigh=384M
+
+# Basic hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadOnlyPaths=/home/dull/dvalolineup/assets
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
