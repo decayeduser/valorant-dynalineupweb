@@ -205,7 +205,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         return {
             "status": "ok",
             "service": "valolineup-ai",
-            "version": "3.0.0",
+            "version": "3.1.0",
             "providers": settings.configured_providers(),
             "gemini_configured": bool(settings.gemini_api_key),
             "gemini_model": settings.gemini_model,

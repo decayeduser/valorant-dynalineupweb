@@ -55,7 +55,7 @@
                         <div class="seg-tabs" role="tablist" aria-label="Pin View Mode">
                             <button class="seg-btn active" id="mode-target" onclick="setViewMode('target')">Lands → Shoot</button>
                             <button class="seg-btn" id="mode-origin" onclick="setViewMode('origin')">Shoot → Lands</button>
-                            <button class="seg-btn" id="mode-all" onclick="setViewMode('all')">All Arcs</button>
+                            <button class="seg-btn" id="mode-all" onclick="setViewMode('all')">All Lines</button>
                         </div>
 
                         <div class="seg-tabs" role="tablist" aria-label="Side Filter">
@@ -244,25 +244,21 @@
             });
         }
 
-        // ── SVG Curved Forward Arrows (Origin -> Target, True 1:1 Space) ─────
+        // ── Crisp Straight Forward Arrows (Origin -> Target, True 1:1 Space) ─
         function resetSvgDefs(svg) {
             svg.innerHTML = `
                 <defs>
-                    <linearGradient id="arc-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#22d3ee"></stop>
-                        <stop offset="100%" stop-color="#ff4655"></stop>
-                    </linearGradient>
-                    <marker id="head-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                    <marker id="head-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                         <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#ff4655"></path>
                     </marker>
-                    <marker id="head-ghost" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                    <marker id="head-ghost" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.8" markerHeight="4.8" orient="auto">
                         <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="rgba(148,163,184,0.55)"></path>
                     </marker>
                 </defs>
             `;
         }
 
-        function drawCurvedArrow(svg, originPct, targetPct, bounces, isActive, curveIndex = 0) {
+        function drawCurvedArrow(svg, originPct, targetPct, bounces, isActive) {
             // Convert 0..100% into 0..1000 true 1:1 SVG units
             const ox = Number(originPct[0]) * 10;
             const oy = Number(originPct[1]) * 10;
@@ -274,7 +270,7 @@
             const len = Math.hypot(dx, dy);
             if (len < 4) return;
 
-            // Stop arrow cleanly 11 units before Target pin center so arrowhead sits crisp & forward-pointing
+            // Stop arrow cleanly 11 units before Target pin center so arrowhead points strictly Origin -> Target
             const ux = dx / len;
             const uy = dy / len;
             const startX = ox + ux * 8;
@@ -282,24 +278,19 @@
             const endX = tx - ux * 11;
             const endY = ty - uy * 11;
 
-            // Perpendicular curve control point (fan out neatly if multiple arcs share endpoints)
-            const nx = -uy;
-            const ny = ux;
-            const curveSign = (curveIndex % 2 === 0 ? 1 : -1);
-            const bend = Math.min(72, Math.max(22, len * 0.14)) * curveSign * (1 + Math.floor(curveIndex / 2) * 0.35);
-            const cx = (startX + endX) * 0.5 + nx * bend;
-            const cy = (startY + endY) * 0.5 + ny * bend;
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute("x1", startX.toFixed(1));
+            line.setAttribute("y1", startY.toFixed(1));
+            line.setAttribute("x2", endX.toFixed(1));
+            line.setAttribute("y2", endY.toFixed(1));
+            line.setAttribute("class", isActive ? "arc-active" : "arc-ghost");
+            line.setAttribute("marker-end", isActive ? "url(#head-active)" : "url(#head-ghost)");
+            svg.appendChild(line);
 
-            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            path.setAttribute("d", `M ${startX.toFixed(1)} ${startY.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}`);
-            path.setAttribute("class", isActive ? "arc-active" : "arc-ghost");
-            path.setAttribute("marker-end", isActive ? "url(#head-active)" : "url(#head-ghost)");
-            svg.appendChild(path);
-
-            // Clean compact bounce badge at Bezier midpoint t=0.5
+            // Clean compact bounce badge at line midpoint
             if (isActive && bounces !== null && bounces !== undefined && Number(bounces) > 0) {
-                const mx = 0.25 * startX + 0.5 * cx + 0.25 * endX;
-                const my = 0.25 * startY + 0.5 * cy + 0.25 * endY;
+                const mx = (startX + endX) * 0.5;
+                const my = (startY + endY) * 0.5;
                 const pill = document.createElementNS("http://www.w3.org/2000/svg", "rect");
                 pill.setAttribute("x", (mx - 17).toFixed(1));
                 pill.setAttribute("y", (my - 10).toFixed(1));

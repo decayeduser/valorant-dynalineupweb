@@ -825,8 +825,8 @@ img {
 
 .arc-active {
   fill: none;
-  stroke: url(#arc-grad);
-  stroke-width: 2.6;
+  stroke: #38bdf8;
+  stroke-width: 2.5;
   stroke-linecap: round;
   stroke-dasharray: 6 4;
   animation: flowArc 0.75s linear infinite;
