@@ -1576,4 +1576,28 @@ mod tests {
             "expected tight RMSE recovery: before={before}, after={after}"
         );
     }
+
+    #[test]
+    fn bounced_projectile_hitting_max_flight_time_never_hangs() {
+        let col = make_arena_with_wall_and_skybox(500.0);
+        let mut ab = sova_recon();
+        ab.config.max_flight_time = 2.0 + 3e-9; // deliberately misaligned with 1/120 s step
+        ab.config.charge_speeds = vec![80.0];
+        let sim = simulate_projectile(
+            &col,
+            ab.physics_model,
+            &ab.config,
+            &SimParams {
+                eye_position: [0.0, 1.5, -9.2],
+                yaw_deg: 0.0,
+                pitch_deg: 78.0,
+                charge_level: 0,
+                desired_bounces: 1,
+                throw_type: ThrowType::Standing,
+                record_trajectory: false,
+            },
+        );
+        assert!(sim.timed_out && !sim.hit_skybox);
+        assert!(sim.bounces_used == 1);
+    }
 }

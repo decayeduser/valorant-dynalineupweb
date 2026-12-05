@@ -5,6 +5,7 @@ use crate::physics::mesh::{MapCollision, SurfaceKind};
 pub const FIXED_DT: f64 = 1.0 / 120.0;
 const SURFACE_PUSH_EPS: f64 = 0.015;
 const MAX_SUB_BOUNCES_PER_STEP: usize = 4;
+const MAX_SIM_STEPS: usize = 4096;
 const DROP_MAX_EXTRA_TIME: f64 = 4.5;
 const DROP_TERMINAL_VY: f64 = -16.0;
 
@@ -129,8 +130,11 @@ pub fn simulate_projectile(
 
     let drag = config.linear_drag.max(0.0);
     let g = config.gravity;
+    let mut steps = 0usize;
 
-    while t < max_total_time && !landed && !hit_skybox {
+    while t + 1e-6 < max_total_time && steps < MAX_SIM_STEPS && !landed && !hit_skybox {
+        steps += 1;
+        let t_before = t;
         let mut remaining_dt = FIXED_DT.min(max_total_time - t);
 
         // Phoenix Hot Hands / Fade Haunt & Seize fuse-triggered vertical drop
@@ -208,6 +212,10 @@ pub fn simulate_projectile(
             &mut landing_normal,
         );
 
+        if !landed && !hit_skybox && t <= t_before + 1e-9 {
+            t = t_before + remaining_dt.max(1e-6);
+        }
+
         if params.record_trajectory
             && !landed
             && !hit_skybox
@@ -271,6 +279,7 @@ fn step_segment(
     let mut rem_dt = dt;
     for _ in 0..MAX_SUB_BOUNCES_PER_STEP {
         if rem_dt <= 1e-8 {
+            *t += rem_dt;
             break;
         }
         let disp = math::scale(*vel, rem_dt);
