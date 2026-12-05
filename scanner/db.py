@@ -144,14 +144,19 @@ class Database:
                     "INSERT OR IGNORE INTO settings(key, value_json) VALUES (?, ?)",
                     (key, json.dumps(val)),
                 )
-            # Recover any jobs interrupted mid-run by a restart
-            conn.execute(
+            conn.commit()
+
+    def recover_interrupted_jobs(self) -> int:
+        """Marks any leftover 'running' jobs as failed (call ONLY on worker startup)."""
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
                 "UPDATE jobs SET status='failed', stage='Interrupted by restart', "
                 "error='Service restarted while job was running', updated_at=?, finished_at=? "
                 "WHERE status='running'",
                 (utc_now_iso(), utc_now_iso()),
             )
             conn.commit()
+            return cur.rowcount
 
     # ── Settings ──────────────────────────────────────────────────────────────
 

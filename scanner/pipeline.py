@@ -224,7 +224,7 @@ def scan_single_video(
         report(
             "AI scanning YouTube video",
             22,
-            f"Pass 1 ({settings.gemini_model}): scanning '{meta.title[:60]}' ({meta.duration_sec}s)...",
+            f"Pass 1 ({analyzer.model}): scanning '{meta.title[:60]}' ({meta.duration_sec}s)...",
         )
         try:
             scan_res = analyzer.scan_youtube_video(
@@ -234,34 +234,63 @@ def scan_single_video(
                 map_hint=map_hint,
             )
         except Exception as direct_exc:
-            report(
-                "Downloading video (fallback)",
-                30,
-                f"Direct YouTube URI failed ({str(direct_exc)[:90]}); downloading <=720p for contact-sheet scan...",
-            )
-            video_file = download_video_for_frames(
-                settings.yt_dlp_bin,
-                meta.url,
-                meta.video_id,
-                work_dir,
-                max_mb=settings.max_download_mb,
-            )
-            sheets = build_contact_sheets(
-                settings.ffmpeg_bin,
-                video_file,
-                meta.duration_sec,
-                work_dir,
-            )
-            if not sheets:
-                raise RuntimeError(f"Both direct scan and frame fallback failed: {direct_exc}") from direct_exc
-            report("AI scanning contact sheets", 42, f"Analyzing {len(sheets)} timestamped contact sheets...")
-            scan_res = analyzer.scan_youtube_video(
-                meta=meta,
-                registry=registry,
-                agent_focus=agent_focus,
-                map_hint=map_hint,
-                fallback_sheets=sheets,
-            )
+            err_s = str(direct_exc)
+            err_up = err_s.upper()
+            # If a pinned model was deprecated (404 NOT_FOUND), auto-retry once with gemini-flash-latest
+            if ("404" in err_up or "NOT_FOUND" in err_up) and analyzer.model != "gemini-flash-latest":
+                report(
+                    "Switching to gemini-flash-latest",
+                    25,
+                    f"Model '{analyzer.model}' returned 404; retrying Pass 1 with 'gemini-flash-latest'...",
+                )
+                analyzer.model = "gemini-flash-latest"
+                try:
+                    scan_res = analyzer.scan_youtube_video(
+                        meta=meta,
+                        registry=registry,
+                        agent_focus=agent_focus,
+                        map_hint=map_hint,
+                    )
+                except Exception as retry_exc:
+                    direct_exc = retry_exc
+                    err_s = str(retry_exc)
+                    err_up = err_s.upper()
+                else:
+                    direct_exc = None  # type: ignore[assignment]
+
+            if direct_exc is not None:
+                # Never waste bandwidth downloading a 720p video on auth, quota, or missing-model errors
+                if any(k in err_up for k in ("401", "403", "API_KEY_INVALID", "PERMISSION_DENIED", "429", "RESOURCE_EXHAUSTED", "404", "NOT_FOUND")):
+                    raise RuntimeError(f"Gemini API error ({analyzer.model}): {err_s[:320]}") from direct_exc
+
+                report(
+                    "Downloading video (fallback)",
+                    30,
+                    f"Direct YouTube URI failed ({err_s[:90]}); downloading <=720p for contact-sheet scan...",
+                )
+                video_file = download_video_for_frames(
+                    settings.yt_dlp_bin,
+                    meta.url,
+                    meta.video_id,
+                    work_dir,
+                    max_mb=settings.max_download_mb,
+                )
+                sheets = build_contact_sheets(
+                    settings.ffmpeg_bin,
+                    video_file,
+                    meta.duration_sec,
+                    work_dir,
+                )
+                if not sheets:
+                    raise RuntimeError(f"Both direct scan and frame fallback failed: {direct_exc}") from direct_exc
+                report("AI scanning contact sheets", 42, f"Analyzing {len(sheets)} timestamped contact sheets...")
+                scan_res = analyzer.scan_youtube_video(
+                    meta=meta,
+                    registry=registry,
+                    agent_focus=agent_focus,
+                    map_hint=map_hint,
+                    fallback_sheets=sheets,
+                )
 
         primary_map = registry.normalize_map_slug(scan_res.primary_map) or registry.normalize_map_slug(map_hint)
         # Filter viable lineups

@@ -163,6 +163,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        db.recover_interrupted_jobs()
         w_task = asyncio.create_task(worker_loop())
         s_task = asyncio.create_task(scheduler_loop())
         try:
@@ -461,6 +462,44 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
     ) -> Dict[str, Any]:
         removed = db.delete_video(video_id, delete_lineups=delete_lineups)
         return {"deleted": True, "video_id": video_id, "lineups_deleted": removed}
+
+    @app.get("/api/models", dependencies=[Depends(require_admin)])
+    async def api_list_models() -> Dict[str, Any]:
+        """Lists live generateContent-capable Gemini models available for the configured API key."""
+        fallback = [
+            "gemini-flash-latest",
+            "gemini-flash-lite-latest",
+            "gemini-3.5-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-3-flash-preview",
+            "gemini-pro-latest",
+        ]
+        if not settings.gemini_api_key:
+            return {"current": settings.gemini_model, "models": fallback, "live": False}
+        try:
+            from google import genai
+
+            def _fetch() -> List[str]:
+                client = genai.Client(api_key=settings.gemini_api_key)
+                skip = ("-tts", "-image", "transcribe", "nano-banana", "embedding", "aqa", "2.0-flash", "2.5-flash", "2.5-pro")
+                found: List[str] = []
+                for m in client.models.list():
+                    name = (m.name or "").removeprefix("models/")
+                    actions = m.supported_actions or []
+                    if not name.startswith("gemini-") or "generateContent" not in actions:
+                        continue
+                    if any(s in name for s in skip):
+                        continue
+                    found.append(name)
+                return found
+
+            live_models = await asyncio.to_thread(_fetch)
+            preferred = [m for m in ("gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-pro-latest") if m in live_models]
+            rest = [m for m in live_models if m not in preferred]
+            return {"current": settings.gemini_model, "models": preferred + rest or fallback, "live": True}
+        except Exception as exc:
+            logger.warning("Failed listing live Gemini models: %s", exc)
+            return {"current": settings.gemini_model, "models": fallback, "live": False}
 
     @app.get("/api/settings", dependencies=[Depends(require_admin)])
     def api_get_settings() -> Dict[str, Any]:

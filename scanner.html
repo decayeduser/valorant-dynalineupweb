@@ -155,9 +155,13 @@
                     <div class="editor-field">
                         <label>Gemini Model</label>
                         <select id="cfg-model" class="editor-input">
-                            <option value="gemini-2.5-flash">gemini-2.5-flash (Fast / Free tier)</option>
-                            <option value="gemini-2.5-pro">gemini-2.5-pro (Highest accuracy)</option>
-                            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                            <option value="gemini-flash-latest">gemini-flash-latest (Auto · Recommended)</option>
+                            <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+                            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast / Free tier)</option>
+                            <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+                            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+                            <option value="gemini-flash-lite-latest">gemini-flash-lite-latest</option>
+                            <option value="gemini-pro-latest">gemini-pro-latest (Highest accuracy)</option>
                         </select>
                     </div>
                     <div class="editor-field">
@@ -310,12 +314,30 @@
         async function loadAdminSettings() {
             if (!getAdminToken()) return;
             try {
-                const cfg = await apiFetch("/api/settings", { auth: true });
+                const [cfg, mRes] = await Promise.all([
+                    apiFetch("/api/settings", { auth: true }),
+                    apiFetch("/api/models", { auth: true }).catch(() => null),
+                ]);
                 document.getElementById("cfg-auto-enabled").checked = Boolean(cfg.auto_scan_enabled);
                 document.getElementById("cfg-interval").value = cfg.auto_scan_interval_hours || 12;
                 document.getElementById("cfg-per-run").value = cfg.auto_scan_videos_per_run || 2;
                 const ms = document.getElementById("cfg-model");
-                if (cfg.gemini_model && [...ms.options].some(o => o.value === cfg.gemini_model)) {
+                if (mRes && Array.isArray(mRes.models) && mRes.models.length) {
+                    ms.innerHTML = "";
+                    mRes.models.forEach(name => {
+                        const o = document.createElement("option");
+                        o.value = name;
+                        o.innerText = name === "gemini-flash-latest" ? `${name} (Auto · Recommended)` : name;
+                        ms.appendChild(o);
+                    });
+                }
+                if (cfg.gemini_model) {
+                    if (![...ms.options].some(o => o.value === cfg.gemini_model)) {
+                        const o = document.createElement("option");
+                        o.value = cfg.gemini_model;
+                        o.innerText = `${cfg.gemini_model} (current)`;
+                        ms.appendChild(o);
+                    }
                     ms.value = cfg.gemini_model;
                 }
             } catch (_) {}

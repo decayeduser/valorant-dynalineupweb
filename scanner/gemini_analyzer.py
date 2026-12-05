@@ -74,7 +74,7 @@ def _build_pass1_context(meta: VideoMeta, agent_focus: str, map_hint: Optional[s
 
 
 class GeminiAnalyzer:
-    def __init__(self, api_key: str, model: str = "gemini-2.5-flash") -> None:
+    def __init__(self, api_key: str, model: str = "gemini-flash-latest") -> None:
         if not api_key:
             raise ValueError("GEMINI_API_KEY is not configured.")
         self.model = model
