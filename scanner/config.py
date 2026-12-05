@@ -30,9 +30,10 @@ def _default_yt_dlp() -> str:
     env_val = os.getenv("YT_DLP_BIN", "").strip()
     if env_val:
         return env_val
-    venv_cand = Path(sys.executable).resolve().parent / "yt-dlp"
-    if venv_cand.exists():
-        return str(venv_cand)
+    for base in (Path(sys.executable).parent, Path(sys.prefix) / "bin"):
+        cand = base / "yt-dlp"
+        if cand.exists():
+            return str(cand)
     return "yt-dlp"
 
 
