@@ -16,6 +16,7 @@ import math
 import re
 import secrets
 import shutil
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, List, Optional, Tuple
@@ -390,6 +391,10 @@ def scan_single_video(
                 deduped += 1
                 continue
 
+            # Guard against hallucinated timestamps beyond video length
+            if meta.duration_sec > 10 and lu.stand_sec >= meta.duration_sec - 1.0:
+                continue
+
             temp_lid = _make_lineup_id(mslug, ag, meta.video_id, idx)
             frames = None
             if video_file is not None and video_file.exists():
@@ -403,24 +408,31 @@ def scan_single_video(
                     meta.duration_sec,
                     settings.frames_dir,
                     work_dir,
+                    with_bursts=settings.enable_cv_minimap,
                 )
 
             cv_origin = None
             cv_origin_score = 0.0
             cv_target = None
             cv_target_score = 0.0
-            if settings.enable_cv_minimap and frames is not None and frames.stand_minimap_jpg:
+            cv_agreed = 0
+            cv_target_method = "none"
+            if settings.enable_cv_minimap and frames is not None and (frames.stand_burst_minimaps or frames.stand_minimap_jpg):
                 cv_res = localize_from_minimap_crops(
                     registry,
                     mslug,
                     frames.stand_minimap_jpg,
                     frames.land_minimap_jpg,
                     min_score=settings.cv_snap_min_score,
+                    stand_burst=frames.stand_burst_minimaps,
+                    land_burst=frames.land_burst_minimaps,
                 )
                 cv_origin = cv_res.origin_xy
                 cv_origin_score = cv_res.origin_score
                 cv_target = cv_res.target_xy
                 cv_target_score = cv_res.target_score
+                cv_agreed = cv_res.frames_agreed
+                cv_target_method = cv_res.target_method
 
             charges = lu.charges
             bounces = lu.bounces
@@ -431,8 +443,18 @@ def scan_single_video(
                 if bounces is None and hud.bounces is not None:
                     bounces = hud.bounces
 
+            # Skip Pass 2 API call if multi-frame OpenCV already locked BOTH origin & target with high consensus!
+            cv_both_locked = (
+                cv_origin is not None
+                and cv_target is not None
+                and cv_origin_score >= 0.46
+                and cv_target_score >= 0.42
+                and cv_agreed >= 2
+            )
             pass2: Optional[PinCalibrationResult] = None
-            if settings.enable_gemini_pass2_pin and (frames is not None or lu.origin_hint_x is None):
+            if settings.enable_gemini_pass2_pin and not cv_both_locked and (frames is not None or lu.origin_hint_x is None):
+                if idx > 0:
+                    time.sleep(1.4)  # Gentle RPM pacing to avoid free-tier 429 dropoffs
                 pass2 = router.calibrate_pins_pass2(
                     map_slug=mslug,
                     lineup=lu,
@@ -460,6 +482,8 @@ def scan_single_video(
                 pass2=pass2,
                 cv_min_score=settings.cv_snap_min_score,
             )
+            if cv_target_method != "none" and cv_target is not None:
+                reasoning = (f"[CV {cv_target_method}, {cv_agreed}f] " + reasoning).strip()[:360]
 
             dur_f = float(meta.duration_sec) if meta.duration_sec > 0 else 1e6
             clip_start = max(0.0, min(lu.clip_start_sec, dur_f))

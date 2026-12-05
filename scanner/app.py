@@ -488,6 +488,9 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
 
     @app.patch("/api/lineups/{lineup_id}", dependencies=[Depends(require_admin)])
     def api_patch_lineup(lineup_id: str, req: LineupPatchRequest) -> Dict[str, Any]:
+        prev = db.get_lineup(lineup_id)
+        if not prev:
+            raise HTTPException(status_code=404, detail="Lineup not found.")
         patch = req.model_dump(exclude_unset=True)
         if "map" in patch and patch["map"]:
             mslug = registry.normalize_map_slug(patch["map"])
@@ -497,6 +500,28 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         updated = db.patch_lineup(lineup_id, patch)
         if not updated:
             raise HTTPException(status_code=404, detail="Lineup not found.")
+        # Record verified pin corrections into calibration_samples.jsonl for future CV/ONNX tuning
+        if "origin" in patch or "target" in patch or patch.get("verified"):
+            try:
+                import json as _json
+
+                cal_path = settings.data_dir / "calibration_samples.jsonl"
+                sample = {
+                    "saved_at": utc_now_iso(),
+                    "lineup_id": lineup_id,
+                    "map": updated["map"],
+                    "origin": updated["origin"],
+                    "target": updated["target"],
+                    "prev_origin": prev["origin"],
+                    "prev_target": prev["target"],
+                    "prev_method": prev.get("pin_method"),
+                    "stand_frame": (updated.get("frames") or {}).get("stand"),
+                    "land_frame": (updated.get("frames") or {}).get("land"),
+                }
+                with open(cal_path, "a", encoding="utf-8") as fh:
+                    fh.write(_json.dumps(sample) + "\n")
+            except Exception as exc:
+                logger.debug("Calibration sample write skipped: %s", exc)
         return updated
 
     @app.delete("/api/lineups/{lineup_id}", dependencies=[Depends(require_admin)])

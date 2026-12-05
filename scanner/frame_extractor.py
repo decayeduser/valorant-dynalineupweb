@@ -1,12 +1,12 @@
-"""Fast ffmpeg keyframe extraction, minimap cropping, and trimmed MP4 lineup clip chopping."""
+"""Fast ffmpeg keyframe extraction, multi-frame minimap burst capture, and looping MP4 clip chopping."""
 
 from __future__ import annotations
 
 import logging
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 from PIL import Image
 
@@ -23,6 +23,8 @@ class ExtractedFrames:
     land_full_jpg: Optional[Path] = None
     stand_minimap_jpg: Optional[Path] = None
     land_minimap_jpg: Optional[Path] = None
+    stand_burst_minimaps: List[Path] = field(default_factory=list)
+    land_burst_minimaps: List[Path] = field(default_factory=list)
 
 
 def extract_single_frame(
@@ -32,7 +34,6 @@ def extract_single_frame(
     out_path: Path,
     max_width: int = 1280,
 ) -> bool:
-    """Fast input-seek extraction of a single JPEG frame using ffmpeg."""
     ts = max(0.0, float(timestamp_sec))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
@@ -66,10 +67,6 @@ def chop_lineup_clip(
     duration_sec: int = 0,
     max_clip_duration: float = 24.0,
 ) -> Optional[Path]:
-    """
-    Chops a single lineup segment from the source video into a clean, fast-start
-    web-ready 720p H.264 MP4 clip (~1-3 MB) so the viewer loops ONLY the exact lineup.
-    """
     start = max(0.0, float(start_sec) - 0.4)
     raw_end = float(end_sec) + 0.6 if end_sec > start + 2.0 else start + 12.0
     if duration_sec > 2:
@@ -77,42 +74,8 @@ def chop_lineup_clip(
     clip_dur = max(3.0, min(max_clip_duration, raw_end - start))
     dest_mp4.parent.mkdir(parents=True, exist_ok=True)
 
-    cmd = [
-        ffmpeg_bin,
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-y",
-        "-ss",
-        f"{start:.2f}",
-        "-i",
-        str(video_path),
-        "-t",
-        f"{clip_dur:.2f}",
-        "-vf",
-        "scale='min(1280,iw)':-2",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "27",
-        "-pix_fmt",
-        "yuv420p",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "96k",
-        "-movflags",
-        "+faststart",
-        str(dest_mp4),
-    ]
-    try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
-        if proc.returncode == 0 and dest_mp4.exists() and dest_mp4.stat().st_size > 20_000:
-            return dest_mp4
-        # Retry video-only if audio stream is absent or unsupported
-        cmd_no_audio = [
+    for with_audio in (True, False):
+        cmd = [
             ffmpeg_bin,
             "-hide_banner",
             "-loglevel",
@@ -124,7 +87,7 @@ def chop_lineup_clip(
             str(video_path),
             "-t",
             f"{clip_dur:.2f}",
-            "-an",
+            *([] if with_audio else ["-an"]),
             "-vf",
             "scale='min(1280,iw)':-2",
             "-c:v",
@@ -135,21 +98,22 @@ def chop_lineup_clip(
             "27",
             "-pix_fmt",
             "yuv420p",
+            *(["-c:a", "aac", "-b:a", "96k"] if with_audio else []),
             "-movflags",
             "+faststart",
             str(dest_mp4),
         ]
-        proc2 = subprocess.run(cmd_no_audio, capture_output=True, text=True, timeout=120, check=False)
-        if proc2.returncode == 0 and dest_mp4.exists() and dest_mp4.stat().st_size > 20_000:
-            return dest_mp4
-    except Exception as exc:
-        logger.warning("Clip chopping failed for %s: %s", dest_mp4.name, exc)
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
+            if proc.returncode == 0 and dest_mp4.exists() and dest_mp4.stat().st_size > 20_000:
+                return dest_mp4
+        except Exception as exc:
+            logger.warning("Clip chopping attempt (audio=%s) failed: %s", with_audio, exc)
     dest_mp4.unlink(missing_ok=True)
     return None
 
 
 def enforce_clips_storage_budget(clips_dir: Path, max_mb: int = 900) -> int:
-    """Prunes oldest chopped .mp4 clips if clips_dir exceeds max_mb (protects Pi 5 SD card)."""
     if not clips_dir.exists() or max_mb <= 0:
         return 0
     files = sorted(
@@ -180,24 +144,55 @@ def save_webp_thumbnail(src_jpg: Path, dest_webp: Path, max_w: int = 960, qualit
     return dest_webp
 
 
-def crop_minimap_region(src_jpg: Path, dest_jpg: Path) -> Optional[Path]:
-    with Image.open(src_jpg) as im:
+def crop_minimap_region(src_img: Path, dest_jpg: Path) -> Optional[Path]:
+    """
+    Tightly crops Valorant's top-left minimap region (calibrated against live 16:9 Valorant frames:
+    the circular/square minimap lives inside x: 0.4%..22%, y: 2.2%..38.5%, avoiding the callout text
+    at y<2% and avoiding 3D walls beyond x>22%).
+    """
+    with Image.open(src_img) as im:
         w, h = im.size
         if w < 240 or h < 180:
             return None
         aspect = w / float(h)
         if aspect >= 1.25:
-            x0, y0 = 0, 0
-            x1 = int(w * 0.27)
-            y1 = int(h * 0.44)
+            x0 = int(w * 0.004)
+            y0 = int(h * 0.022)
+            x1 = int(w * 0.220)
+            y1 = int(h * 0.390)
         else:
-            x0, y0 = 0, 0
-            x1 = int(w * 0.55)
-            y1 = int(h * 0.30)
-        crop = im.convert("RGB").crop((x0, y0, max(x0 + 32, x1), max(y0 + 32, y1)))
+            x0, y0 = 0, int(h * 0.02)
+            x1, y1 = int(w * 0.55), int(h * 0.32)
+        crop = im.convert("RGB").crop((x0, y0, max(x0 + 48, x1), max(y0 + 48, y1)))
         dest_jpg.parent.mkdir(parents=True, exist_ok=True)
-        crop.save(dest_jpg, format="JPEG", quality=92)
+        crop.save(dest_jpg, format="JPEG", quality=93)
         return dest_jpg
+
+
+def _extract_minimap_burst(
+    ffmpeg_bin: str,
+    video_path: Path,
+    center_sec: float,
+    offsets: Sequence[float],
+    clamp_max: float,
+    tmp_dir: Path,
+    prefix: str,
+) -> List[Path]:
+    """Extracts a tight burst of minimap crops around center_sec for multi-frame consensus & pulse diff."""
+    out: List[Path] = []
+    seen_ts = set()
+    for i, off in enumerate(offsets):
+        ts = round(min(clamp_max, max(0.0, center_sec + off)), 2)
+        if ts in seen_ts:
+            continue
+        seen_ts.add(ts)
+        full_p = tmp_dir / f"{prefix}_b{i}.jpg"
+        if extract_single_frame(ffmpeg_bin, video_path, ts, full_p, max_width=1280):
+            mm = crop_minimap_region(full_p, tmp_dir / f"{prefix}_b{i}_mm.jpg")
+            full_p.unlink(missing_ok=True)
+            if mm is not None:
+                out.append(mm)
+    return out
 
 
 def extract_lineup_frames(
@@ -210,6 +205,7 @@ def extract_lineup_frames(
     duration_sec: int,
     frames_root: Path,
     work_dir: Path,
+    with_bursts: bool = True,
 ) -> ExtractedFrames:
     out = ExtractedFrames()
     clamp_max = max(0.0, float(duration_sec) - 0.3) if duration_sec > 1 else 1e6
@@ -238,6 +234,22 @@ def extract_lineup_frames(
         if key in {"stand", "land"}:
             mm = crop_minimap_region(jpg, tmp_sub / f"{key}_minimap.jpg")
             setattr(out, f"{key}_minimap_jpg", mm)
+
+    if with_bursts:
+        # Multi-frame bursts around stand_sec (consensus) & land_sec (pulse diff + Ghost-mode tracking)
+        stand_burst = _extract_minimap_burst(
+            ffmpeg_bin, video_path, targets["stand"], (-0.8, -0.35, 0.35, 0.8), clamp_max, tmp_sub, "stand"
+        )
+        if out.stand_minimap_jpg:
+            stand_burst.insert(len(stand_burst) // 2, out.stand_minimap_jpg)
+        out.stand_burst_minimaps = stand_burst
+
+        land_burst = _extract_minimap_burst(
+            ffmpeg_bin, video_path, targets["land"], (-1.4, -0.8, -0.35, 0.4, 0.9, 1.4), clamp_max, tmp_sub, "land"
+        )
+        if out.land_minimap_jpg:
+            land_burst.insert(len(land_burst) // 2, out.land_minimap_jpg)
+        out.land_burst_minimaps = land_burst
 
     return out
 
@@ -282,10 +294,10 @@ def build_contact_sheets(
             with Image.open(p) as im:
                 rgb = im.convert("RGB").resize((tile_w, tile_h), Image.Resampling.BILINEAR)
                 canvas.paste(rgb, (c * tile_w, r * tile_h))
-            label = f"{int(ts) // 60}:{int(ts) % 60:02d} ({int(ts)}s)"
+            label = f"{int(ts) // 60:02d}:{int(ts) % 60:02d}"
             x0, y0 = c * tile_w + 4, r * tile_h + 4
-            draw.rectangle([x0, y0, x0 + 96, y0 + 18], fill=(0, 0, 0))
-            draw.text((x0 + 4, y0 + 3), label, fill=(255, 220, 80))
+            draw.rectangle([x0, y0, x0 + 54, y0 + 18], fill=(0, 0, 0))
+            draw.text((x0 + 5, y0 + 3), label, fill=(255, 220, 80))
         out_p = work_dir / f"sheet_{len(sheets)}.jpg"
         canvas.save(out_p, format="JPEG", quality=82)
         sheets.append(out_p)

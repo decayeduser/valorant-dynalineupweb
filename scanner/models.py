@@ -2,8 +2,38 @@
 
 from __future__ import annotations
 
-from typing import List, Literal, Optional
+import re
+from typing import List, Literal, Optional, Union
 from pydantic import BaseModel, Field
+
+MMSS_RE = re.compile(r"^\s*(?:(\d+):)?(\d{1,2}):(\d{2}(?:\.\d+)?)\s*$")
+
+
+def parse_timestamp_to_sec(val: Union[str, int, float, None]) -> float:
+    """
+    Robustly converts 'MM:SS', 'H:MM:SS', or numeric seconds to float seconds.
+    Using explicit 'MM:SS' strings in the AI schema eliminates the classic LLM bug
+    where '2:05' gets emitted as numeric 205.0 instead of 125.0.
+    """
+    if val is None:
+        return 0.0
+    if isinstance(val, (int, float)):
+        return max(0.0, float(val))
+    s = str(val).strip()
+    if not s:
+        return 0.0
+    m = MMSS_RE.match(s)
+    if m:
+        hh = int(m.group(1) or 0)
+        mm = int(m.group(2))
+        ss = float(m.group(3))
+        return round(hh * 3600.0 + mm * 60.0 + ss, 2)
+    # Handle "125s" or plain numeric string
+    clean = s.lower().rstrip("s").strip()
+    try:
+        return max(0.0, float(clean))
+    except ValueError:
+        return 0.0
 
 
 class ExtractedLineup(BaseModel):
@@ -44,7 +74,7 @@ class ExtractedLineup(BaseModel):
         default=None,
         ge=0,
         le=3,
-        description="Sova bow charge bars (0=tap/instant, 1=one bar, 2=two bars, 3=full bar). Null if not Sova or not shown.",
+        description="Sova bow charge bars (0=tap/instant, 1=one bar, 2=two bars, 3=full bar). Null if unclear.",
     )
     bounces: Optional[int] = Field(
         default=None,
@@ -55,21 +85,27 @@ class ExtractedLineup(BaseModel):
     throw_type: Literal[
         "standing", "jump", "running", "walking", "crouch", "double_tap"
     ] = Field(default="standing", description="Player movement/release technique.")
-    clip_start_sec: float = Field(ge=0.0, description="Exact start second of this lineup segment.")
-    stand_sec: float = Field(
-        ge=0.0,
-        description="Best timestamp (seconds) clearly showing the standing corner/spot and minimap.",
+
+    # Explicit MM:SS strings match YouTube's player clock directly and prevent MMSS-as-integer bugs!
+    clip_start_time: str = Field(
+        description="Exact YouTube clock timestamp 'MM:SS' (e.g. '02:05') where this lineup starts."
     )
-    aim_sec: float = Field(
-        ge=0.0,
-        description="Best timestamp (seconds) right before firing showing exact crosshair & HUD alignment.",
+    stand_time: str = Field(
+        description="Exact 'MM:SS' frame clearly showing the standing corner/spot and top-left minimap."
     )
-    release_sec: float = Field(ge=0.0, description="Timestamp (seconds) when projectile is released.")
-    land_sec: float = Field(
-        ge=0.0,
-        description="Best timestamp (seconds) showing where the projectile lands/scans (or minimap icon).",
+    aim_time: str = Field(
+        description="Exact 'MM:SS' frame right before firing showing crosshair & HUD alignment."
     )
-    clip_end_sec: float = Field(ge=0.0, description="Exact end second of this lineup segment.")
+    release_time: str = Field(
+        description="Exact 'MM:SS' moment when the projectile is fired."
+    )
+    land_time: str = Field(
+        description="Exact 'MM:SS' frame showing where the projectile lands/scans (or creator flying there in Ghost mode)."
+    )
+    clip_end_time: str = Field(
+        description="Exact 'MM:SS' timestamp where this lineup demo ends."
+    )
+
     origin_callout: str = Field(
         description="Specific official callout where the player stands to shoot, e.g. 'A Lobby', 'B Main', 'Mid Top'."
     )
@@ -88,6 +124,30 @@ class ExtractedLineup(BaseModel):
         le=1.0,
         description="0.0-1.0 confidence that this is a genuine, reproducible lineup with clear aim & landing.",
     )
+
+    @property
+    def clip_start_sec(self) -> float:
+        return parse_timestamp_to_sec(self.clip_start_time)
+
+    @property
+    def stand_sec(self) -> float:
+        return parse_timestamp_to_sec(self.stand_time)
+
+    @property
+    def aim_sec(self) -> float:
+        return parse_timestamp_to_sec(self.aim_time)
+
+    @property
+    def release_sec(self) -> float:
+        return parse_timestamp_to_sec(self.release_time)
+
+    @property
+    def land_sec(self) -> float:
+        return parse_timestamp_to_sec(self.land_time)
+
+    @property
+    def clip_end_sec(self) -> float:
+        return parse_timestamp_to_sec(self.clip_end_time)
 
 
 class VideoScanResult(BaseModel):
