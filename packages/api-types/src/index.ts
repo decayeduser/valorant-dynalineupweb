@@ -36,6 +36,12 @@ export interface MapBounds {
   max: Vec3;
 }
 
+export interface MapCallout {
+  region: string;
+  super_region: string;
+  position: Vec3;
+}
+
 export interface MapSummary {
   slug: string;
   name: string;
@@ -43,12 +49,15 @@ export interface MapSummary {
   version: string;
   visual_glb_url: string;
   minimap_url: string;
+  splash_url?: string | null;
+  list_icon_url?: string | null;
   minimap_transform: MinimapTransform;
   bounds: MapBounds;
   default_eye_height_stand: number;
   default_eye_height_crouch: number;
   spot_count: number;
   is_published: boolean;
+  callouts?: MapCallout[];
 }
 
 export interface StandingSpot {
@@ -112,6 +121,7 @@ export interface Ability {
   slot: string;
   tier: 1 | 2 | 3;
   description: string;
+  icon_url?: string | null;
   physics_model: PhysicsModel;
   config: AbilityPhysicsConfig;
   calibration_status: CalibrationStatus;
@@ -123,6 +133,8 @@ export interface AgentWithAbilities {
   name: string;
   role: string;
   accent_color: string;
+  icon_url?: string | null;
+  role_icon_url?: string | null;
   abilities: Ability[];
 }
 

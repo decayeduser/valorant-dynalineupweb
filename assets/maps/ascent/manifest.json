@@ -1,32 +1,234 @@
 {
   "slug": "ascent",
-  "name": "Ascent \u2014 A Site",
-  "subtitle": "Starter stylized low-poly blockout (A Lobby, A Main, Wine, Site, Heaven, Hell, Tree, CT)",
-  "version": "1.0.0",
+  "name": "Ascent",
+  "subtitle": "Venice, Italy \u2014 Full real-layout low-poly blockout (A Site, Mid, B Site)",
+  "version": "2.0.0-beta",
   "visual_glb_url": "/assets/maps/ascent/visual.glb",
   "collision_glb_file": "collision.glb",
-  "minimap_url": "/assets/maps/ascent/minimap.svg",
+  "minimap_url": "/assets/maps/ascent/minimap.png",
+  "splash_url": "https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/splash.png",
+  "list_icon_url": "https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/listviewicon.png",
   "minimap_transform": {
-    "min_x": -28.0,
-    "max_x": 28.0,
-    "min_z": -26.0,
-    "max_z": 26.0,
-    "width": 560,
-    "height": 520
+    "min_x": -71.4286,
+    "max_x": 71.4286,
+    "min_z": -71.4286,
+    "max_z": 71.4286,
+    "width": 1024,
+    "height": 1024
   },
   "bounds": {
     "min": [
-      -28.0,
-      -0.5,
-      -26.0
+      -71.43,
+      -1.0,
+      -71.43
     ],
     "max": [
-      28.0,
-      24.0,
-      26.0
+      71.43,
+      36.0,
+      71.43
     ]
   },
   "default_eye_height_stand": 1.5,
   "default_eye_height_crouch": 1.05,
-  "is_published": true
+  "is_published": true,
+  "callouts": [
+    {
+      "region": "Tree",
+      "super_region": "A",
+      "position": [
+        29.35,
+        0.0,
+        -14.55
+      ]
+    },
+    {
+      "region": "Lobby",
+      "super_region": "A",
+      "position": [
+        34.43,
+        0.0,
+        14.7
+      ]
+    },
+    {
+      "region": "Main",
+      "super_region": "A",
+      "position": [
+        42.75,
+        0.0,
+        -2.26
+      ]
+    },
+    {
+      "region": "Window",
+      "super_region": "A",
+      "position": [
+        29.77,
+        3.2,
+        -36.96
+      ]
+    },
+    {
+      "region": "Site",
+      "super_region": "A",
+      "position": [
+        51.07,
+        0.0,
+        -21.42
+      ]
+    },
+    {
+      "region": "Spawn",
+      "super_region": "Attacker Side",
+      "position": [
+        -9.86,
+        0.0,
+        45.34
+      ]
+    },
+    {
+      "region": "Lobby",
+      "super_region": "B",
+      "position": [
+        -25.37,
+        0.0,
+        30.94
+      ]
+    },
+    {
+      "region": "Main",
+      "super_region": "B",
+      "position": [
+        -30.3,
+        0.0,
+        -13.57
+      ]
+    },
+    {
+      "region": "Boat House",
+      "super_region": "B",
+      "position": [
+        -55.31,
+        0.0,
+        -32.79
+      ]
+    },
+    {
+      "region": "Bottom",
+      "super_region": "Mid",
+      "position": [
+        0.76,
+        0.0,
+        -14.67
+      ]
+    },
+    {
+      "region": "Site",
+      "super_region": "B",
+      "position": [
+        -33.9,
+        0.0,
+        -30.64
+      ]
+    },
+    {
+      "region": "Catwalk",
+      "super_region": "Mid",
+      "position": [
+        12.69,
+        0.0,
+        3.57
+      ]
+    },
+    {
+      "region": "Cubby",
+      "super_region": "Mid",
+      "position": [
+        23.41,
+        0.0,
+        -6.46
+      ]
+    },
+    {
+      "region": "Spawn",
+      "super_region": "Defender Side",
+      "position": [
+        9.49,
+        0.0,
+        -52.61
+      ]
+    },
+    {
+      "region": "Garden",
+      "super_region": "A",
+      "position": [
+        27.27,
+        0.0,
+        -30.67
+      ]
+    },
+    {
+      "region": "Market",
+      "super_region": "Mid",
+      "position": [
+        0.43,
+        0.0,
+        -28.79
+      ]
+    },
+    {
+      "region": "Courtyard",
+      "super_region": "Mid",
+      "position": [
+        1.76,
+        0.0,
+        -1.02
+      ]
+    },
+    {
+      "region": "Link",
+      "super_region": "Mid",
+      "position": [
+        -16.78,
+        0.0,
+        2.04
+      ]
+    },
+    {
+      "region": "Pizza",
+      "super_region": "Mid",
+      "position": [
+        7.55,
+        0.0,
+        -27.78
+      ]
+    },
+    {
+      "region": "Rafters",
+      "super_region": "A",
+      "position": [
+        50.84,
+        3.2,
+        -37.26
+      ]
+    },
+    {
+      "region": "Top",
+      "super_region": "Mid",
+      "position": [
+        17.08,
+        0.0,
+        23.55
+      ]
+    },
+    {
+      "region": "Wine",
+      "super_region": "A",
+      "position": [
+        63.12,
+        0.0,
+        -2.05
+      ]
+    }
+  ]
 }

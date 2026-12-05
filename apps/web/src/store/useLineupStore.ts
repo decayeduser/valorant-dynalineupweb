@@ -13,9 +13,16 @@ import type {
   Vec3,
 } from "@dvalolineup/api-types";
 import { solverApi } from "@/lib/api";
+import { MAP_CAMERA_BOOKMARKS } from "@/lib/presets";
 
 export type InteractionMode = "target-first" | "stand-first";
 export type CameraMode = "orbit" | "top-down" | "aim";
+
+export interface CameraFocusTarget {
+  pos: Vec3;
+  target: Vec3;
+  nonce: number;
+}
 
 interface LineupState {
   // Catalog
@@ -30,8 +37,10 @@ interface LineupState {
   // Interaction & UI state
   mode: InteractionMode;
   cameraMode: CameraMode;
+  cameraFocus: CameraFocusTarget | null;
   showEdges: boolean;
   showSkybox: boolean;
+  showCallouts: boolean;
   showMinimap: boolean;
   showAllArcs: boolean;
 
@@ -61,7 +70,7 @@ interface LineupState {
   simPreview: SimulateResponse | null;
   simulating: boolean;
 
-  // Internal actions
+  // Actions
   initCatalog: (initialParams?: {
     map?: string | null;
     ability?: string | null;
@@ -75,8 +84,10 @@ interface LineupState {
   selectAbility: (id: string) => void;
   setMode: (mode: InteractionMode) => void;
   setCameraMode: (cameraMode: CameraMode) => void;
+  focusZone: (zoneId: "full" | "a" | "mid" | "b") => void;
   toggleEdges: () => void;
   toggleSkybox: () => void;
+  toggleCallouts: () => void;
   toggleMinimap: () => void;
   toggleShowAllArcs: () => void;
   setHoveredSpotId: (id: string | null) => void;
@@ -88,12 +99,14 @@ interface LineupState {
   setAimMicroAdjust: (yawDelta: number, pitchDelta: number) => Promise<void>;
   resetAimMicroAdjust: () => void;
   reSolve: () => Promise<void>;
+  getActiveAgent: () => AgentWithAbilities | null;
   getActiveAbility: () => Ability | null;
   getActiveSolution: () => LineupSolution | null;
 }
 
 let activeSolveController: AbortController | null = null;
 let activeSimController: AbortController | null = null;
+let focusNonce = 1;
 
 function cancelSolve() {
   if (activeSolveController) {
@@ -113,8 +126,10 @@ export const useLineupStore = create<LineupState>((set, get) => ({
 
   mode: "target-first",
   cameraMode: "orbit",
+  cameraFocus: null,
   showEdges: true,
   showSkybox: false,
+  showCallouts: true,
   showMinimap: true,
   showAllArcs: false,
 
@@ -126,7 +141,7 @@ export const useLineupStore = create<LineupState>((set, get) => ({
 
   filters: {
     side: "both" as Side,
-    max_bounces: 2,
+    max_bounces: 1,
     allow_jump: true,
     allow_crouch: false,
     allow_run: false,
@@ -221,6 +236,7 @@ export const useLineupStore = create<LineupState>((set, get) => ({
         blockReason: null,
         blockDetail: null,
         cameraMode: "orbit",
+        cameraFocus: null,
         yawDeltaDeg: 0,
         pitchDeltaDeg: 0,
         simPreview: null,
@@ -281,8 +297,20 @@ export const useLineupStore = create<LineupState>((set, get) => ({
     set({ cameraMode });
   },
 
+  focusZone: (zoneId) => {
+    const slug = get().activeMapDetail?.map.slug || "ascent";
+    const list = MAP_CAMERA_BOOKMARKS[slug] || MAP_CAMERA_BOOKMARKS.ascent;
+    const bm = list.find((b) => b.id === zoneId) || list[0];
+    if (!bm) return;
+    set({
+      cameraMode: "orbit",
+      cameraFocus: { pos: bm.pos, target: bm.target, nonce: ++focusNonce },
+    });
+  },
+
   toggleEdges: () => set((s) => ({ showEdges: !s.showEdges })),
   toggleSkybox: () => set((s) => ({ showSkybox: !s.showSkybox })),
+  toggleCallouts: () => set((s) => ({ showCallouts: !s.showCallouts })),
   toggleMinimap: () => set((s) => ({ showMinimap: !s.showMinimap })),
   toggleShowAllArcs: () => set((s) => ({ showAllArcs: !s.showAllArcs })),
   setHoveredSpotId: (hoveredSpotId) => set({ hoveredSpotId }),
@@ -334,7 +362,6 @@ export const useLineupStore = create<LineupState>((set, get) => ({
       return;
     }
 
-    // Fetch complete ranked trajectories for the newly selected standing spot
     cancelSolve();
     const ctrl = new AbortController();
     activeSolveController = ctrl;
@@ -436,7 +463,6 @@ export const useLineupStore = create<LineupState>((set, get) => ({
           ctrl.signal
         );
 
-        // Preserve chosen spot if still valid; otherwise auto-pick best valid spot
         const keepCurrent =
           state.selectedSpotId &&
           res.spots.some((s) => s.standing_spot_id === state.selectedSpotId && s.valid);
@@ -531,6 +557,11 @@ export const useLineupStore = create<LineupState>((set, get) => ({
   resetAimMicroAdjust: () => {
     if (activeSimController) activeSimController.abort();
     set({ yawDeltaDeg: 0, pitchDeltaDeg: 0, simPreview: null, simulating: false });
+  },
+
+  getActiveAgent: () => {
+    const { agents, activeAgentSlug } = get();
+    return agents.find((a) => a.slug === activeAgentSlug) || agents[0] || null;
   },
 
   getActiveAbility: () => {

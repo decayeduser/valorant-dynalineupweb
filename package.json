@@ -10,6 +10,6 @@
     "dev:solver": "cargo run --manifest-path apps/solver/Cargo.toml -- serve",
     "test:solver": "cargo test --manifest-path apps/solver/Cargo.toml",
     "validate:maps": "cargo run --manifest-path apps/solver/Cargo.toml -- validate-map assets/maps/ascent",
-    "gen:blockout": "python3 scripts/generate_ascent_blockout.py"
+    "gen:blockout": "python3 scripts/generate_ascent_real.py"
   }
 }

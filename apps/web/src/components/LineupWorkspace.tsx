@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AlertCircle, Check, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Check, ChevronRight, Loader2, RefreshCw } from "lucide-react";
 import type { Vec3 } from "@dvalolineup/api-types";
 import { AgentSelector } from "@/components/AgentSelector";
 import { AimViewOverlay } from "@/components/AimViewOverlay";
@@ -17,8 +17,10 @@ export function LineupWorkspace() {
   const searchParams = useSearchParams();
   const [toast, setToast] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
+  const [agentsOpen, setAgentsOpen] = useState(true);
 
   const store = useLineupStore();
+  const activeAgent = store.getActiveAgent();
   const activeAbility = store.getActiveAbility();
   const activeSolution = store.getActiveSolution();
   const selectedSpot =
@@ -33,6 +35,9 @@ export function LineupWorkspace() {
   useEffect(() => {
     if (initialized) return;
     setInitialized(true);
+    if (typeof window !== "undefined" && window.innerWidth < 900) {
+      setAgentsOpen(false);
+    }
     const map = searchParams.get("map");
     const ability = searchParams.get("ability");
     const spot = searchParams.get("spot");
@@ -53,7 +58,7 @@ export function LineupWorkspace() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialized]);
 
-  // Keep browser URL synced with active selection (without full reload)
+  // Keep browser URL synced with active selection (preserves GitHub Pages basePath)
   useEffect(() => {
     if (!store.activeMapDetail) return;
     const params = new URLSearchParams();
@@ -82,7 +87,11 @@ export function LineupWorkspace() {
   // Keyboard shortcuts: 1 = Orbit, 2 = Top-Down, 3 = Aim View, Esc = Exit Aim View
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
         return;
       }
       if (e.key === "Escape" && store.cameraMode === "aim") {
@@ -128,10 +137,10 @@ export function LineupWorkspace() {
   if (store.catalogError && !store.activeMapDetail) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-obsidian p-6">
-        <div className="max-w-md rounded-2xl border border-rose-500/40 bg-panel p-6 shadow-2xl">
+        <div className="valo-glass max-w-md rounded-2xl border-rose-500/40 p-6">
           <div className="flex items-center gap-2.5 text-rose-400">
             <AlertCircle className="h-5 w-5" />
-            <h1 className="text-sm font-bold uppercase tracking-wider">
+            <h1 className="text-sm font-black uppercase tracking-wider">
               Solver Server Unreachable
             </h1>
           </div>
@@ -139,14 +148,11 @@ export function LineupWorkspace() {
             {store.catalogError}
           </p>
           <p className="mt-2 rounded-lg bg-slate-950/80 p-2.5 font-mono text-[11px] text-slate-400">
-            Expected Rust API at: <span className="text-sky-300">{SOLVER_BASE_URL}</span>
-            <br />
-            Run: <span className="text-emerald-300">cargo run -- serve</span> in{" "}
-            <code>apps/solver</code>
+            API endpoint: <span className="text-sky-300">{SOLVER_BASE_URL}</span>
           </p>
           <button
             onClick={() => void store.initCatalog()}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-valoRed px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-rose-500"
+            className="valo-cut-corner mt-4 flex w-full items-center justify-center gap-2 bg-valoRed px-4 py-2 text-xs font-black uppercase tracking-wider text-white hover:bg-rose-500"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Retry Connection
@@ -159,9 +165,15 @@ export function LineupWorkspace() {
   if (!store.activeMapDetail) {
     return (
       <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-obsidian">
-        <Loader2 className="h-7 w-7 animate-spin text-valoRed" />
-        <span className="font-mono text-xs uppercase tracking-widest text-slate-400">
-          Loading 3D map &amp; Rust solver catalog...
+        <Loader2 className="h-8 w-8 animate-spin text-valoRed" />
+        <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-valoSand">
+          DVALOLINEUP
+          <span className="rounded border border-valoRed/50 bg-valoRed/20 px-1.5 py-0.5 text-[9px] text-rose-200">
+            BETA
+          </span>
+        </div>
+        <span className="font-mono text-[11px] text-slate-400">
+          Connecting to Rust 3D physics solver...
         </span>
       </div>
     );
@@ -173,8 +185,10 @@ export function LineupWorkspace() {
       <Scene3D
         mapDetail={store.activeMapDetail}
         cameraMode={store.cameraMode}
+        cameraFocus={store.cameraFocus}
         showEdges={store.showEdges}
         showSkybox={store.showSkybox}
+        showCallouts={store.showCallouts}
         showAllArcs={store.showAllArcs}
         selectedTarget={store.selectedTarget}
         selectedTargetNormal={store.selectedTargetNormal}
@@ -197,6 +211,7 @@ export function LineupWorkspace() {
         <AimViewOverlay
           solution={activeSolution}
           spot={selectedSpot}
+          agent={activeAgent}
           ability={activeAbility}
           yawDeltaDeg={store.yawDeltaDeg}
           pitchDeltaDeg={store.pitchDeltaDeg}
@@ -214,43 +229,74 @@ export function LineupWorkspace() {
           <div className="pointer-events-none fixed inset-x-3 top-3 z-20">
             <TopBar
               maps={store.maps}
-              activeMapSlug={store.activeMapDetail.map.slug}
+              activeMap={store.activeMapDetail.map}
               mode={store.mode}
               cameraMode={store.cameraMode}
               hasActiveSolution={Boolean(activeSolution)}
               showEdges={store.showEdges}
               showSkybox={store.showSkybox}
+              showCallouts={store.showCallouts}
               onSelectMap={(slug) => void store.selectMap(slug)}
               onSetMode={(m) => store.setMode(m)}
               onSetCameraMode={(c) => store.setCameraMode(c)}
+              onFocusZone={(z) => store.focusZone(z)}
               onToggleEdges={() => store.toggleEdges()}
               onToggleSkybox={() => store.toggleSkybox()}
+              onToggleCallouts={() => store.toggleCallouts()}
               onShare={() => void handleShare()}
             />
           </div>
 
-          {/* Left Agent & Filter Drawer */}
-          <div className="fixed left-3 top-[4.45rem] z-20 hidden md:block">
-            <AgentSelector
-              mapSlug={store.activeMapDetail.map.slug}
-              agents={store.agents}
-              activeAgentSlug={store.activeAgentSlug}
-              activeAbilityId={store.activeAbilityId}
-              filters={store.filters}
-              lastSolveMs={store.lastSolveMs}
-              lastSolveCached={store.lastSolveCached}
-              solving={store.solving}
-              onSelectAgent={(slug) => store.selectAgent(slug)}
-              onSelectAbility={(id) => store.selectAbility(id)}
-              onUpdateFilters={(patch) => store.updateFilters(patch)}
-              onPickPreset={(pos) => void store.setTarget(pos, [0, 1, 0])}
-            />
+          {/* Left Collapsible Agent & Filter Drawer (works on desktop & mobile!) */}
+          <div className="fixed left-3 top-[4.55rem] z-20">
+            {agentsOpen ? (
+              <AgentSelector
+                mapSlug={store.activeMapDetail.map.slug}
+                agents={store.agents}
+                activeAgentSlug={store.activeAgentSlug}
+                activeAbilityId={store.activeAbilityId}
+                filters={store.filters}
+                lastSolveMs={store.lastSolveMs}
+                lastSolveCached={store.lastSolveCached}
+                solving={store.solving}
+                onSelectAgent={(slug) => store.selectAgent(slug)}
+                onSelectAbility={(id) => store.selectAbility(id)}
+                onUpdateFilters={(patch) => store.updateFilters(patch)}
+                onPickPreset={(pos) => void store.setTarget(pos, [0, 1, 0])}
+                onCollapse={() => setAgentsOpen(false)}
+              />
+            ) : (
+              <button
+                onClick={() => setAgentsOpen(true)}
+                className="valo-glass flex items-center gap-2 rounded-xl px-2.5 py-2 transition hover:border-valoRed/70"
+              >
+                {activeAgent?.icon_url && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={activeAgent.icon_url}
+                    alt={activeAgent.name}
+                    className="h-8 w-8 rounded-lg border border-white/20 object-cover"
+                  />
+                )}
+                <div className="text-left leading-tight">
+                  <div className="text-[11px] font-black uppercase text-white">
+                    {activeAgent?.name || "Agents"}
+                  </div>
+                  <div className="font-mono text-[9px] text-slate-400">
+                    {activeAbility?.name || "Select"}
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-slate-300" />
+              </button>
+            )}
           </div>
 
           {/* Right Ranked Solution Drawer */}
-          <div className="fixed right-3 top-[4.45rem] z-20">
+          <div className="fixed right-3 top-[4.55rem] z-20">
             <SolutionPanel
               mode={store.mode}
+              activeAgent={activeAgent}
+              activeAbility={activeAbility}
               spots={store.activeMapDetail.standing_spots}
               selectedTarget={store.selectedTarget}
               selectedSpotId={store.selectedSpotId}
@@ -274,7 +320,7 @@ export function LineupWorkspace() {
             />
           </div>
 
-          {/* Bottom-Right Synced 2D Minimap */}
+          {/* Bottom-Right Official Synced 2D Radar Minimap */}
           <div className="fixed bottom-3 right-3 z-20">
             <Minimap2D
               mapDetail={store.activeMapDetail}
@@ -290,9 +336,9 @@ export function LineupWorkspace() {
             />
           </div>
 
-          {/* Color legend + Riot legal disclaimer */}
+          {/* Legend + Riot Legal Jibber Jabber disclaimer */}
           <div className="pointer-events-none fixed bottom-3 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-1 lg:flex">
-            <div className="flex items-center gap-3 rounded-full border border-slate-800/80 bg-[#0b121c]/80 px-3.5 py-1 font-mono text-[10px] text-slate-300 backdrop-blur">
+            <div className="valo-glass flex items-center gap-3 rounded-full px-3.5 py-1 font-mono text-[10px] text-slate-200">
               <span className="flex items-center gap-1">
                 <span className="h-2 w-2 rounded-full bg-sky-400" /> Direct (0B)
               </span>
@@ -306,8 +352,8 @@ export function LineupWorkspace() {
                 <span className="h-2 w-2 rounded-full bg-valoRed" /> Selected / Target
               </span>
             </div>
-            <div className="text-[9px] text-slate-500">
-              Unofficial fan tool — not endorsed by or affiliated with Riot Games. Physics profiles marked ESTIMATED until calibrated in-game.
+            <div className="text-[9px] text-slate-400/80">
+              BETA · Unofficial fan project — not endorsed by or affiliated with Riot Games. Icons &amp; radar via valorant-api.com. Physics estimated until calibrated.
             </div>
           </div>
         </>
@@ -315,7 +361,7 @@ export function LineupWorkspace() {
 
       {/* Share toast notification */}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-emerald-500/50 bg-[#0d1822]/95 px-4 py-2 text-xs font-semibold text-emerald-200 shadow-2xl backdrop-blur">
+        <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-emerald-400/50 bg-[#0d1822]/95 px-4 py-2 text-xs font-semibold text-emerald-200 shadow-2xl backdrop-blur">
           <Check className="h-3.5 w-3.5 text-emerald-400" />
           {toast}
         </div>

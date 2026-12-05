@@ -156,12 +156,15 @@ fn manifest_to_summary(m: &MapManifestFile, spot_count: usize) -> MapSummary {
         version: m.version.clone(),
         visual_glb_url: m.visual_glb_url.clone(),
         minimap_url: m.minimap_url.clone(),
+        splash_url: m.splash_url.clone(),
+        list_icon_url: m.list_icon_url.clone(),
         minimap_transform: m.minimap_transform.clone(),
         bounds: m.bounds.clone(),
         default_eye_height_stand: m.default_eye_height_stand,
         default_eye_height_crouch: m.default_eye_height_crouch,
         spot_count,
         is_published: m.is_published,
+        callouts: m.callouts.clone(),
     }
 }
 
@@ -470,6 +473,7 @@ fn row_to_ability(row: &sqlx::postgres::PgRow) -> Result<Ability> {
         slot: row.try_get("slot")?,
         tier: tier_i as u8,
         description: row.try_get("description")?,
+        icon_url: None,
         physics_model: PhysicsModel::from_db(&model_s),
         config: cfg.0,
         calibration_status: CalibrationStatus::from_db(&status_s),
@@ -506,12 +510,15 @@ impl AppStore for PgStore {
                 version: r.try_get("version")?,
                 visual_glb_url: r.try_get("visual_glb_url")?,
                 minimap_url: r.try_get("minimap_url")?,
+                splash_url: None,
+                list_icon_url: None,
                 minimap_transform: mt.0,
                 bounds: bounds.0,
                 default_eye_height_stand: r.try_get("default_eye_height_stand")?,
                 default_eye_height_crouch: r.try_get("default_eye_height_crouch")?,
                 spot_count: cnt.max(0) as usize,
                 is_published: r.try_get("is_published")?,
+                callouts: Vec::new(),
             });
         }
         Ok(out)
@@ -555,12 +562,15 @@ impl AppStore for PgStore {
                 version: r.try_get("version")?,
                 visual_glb_url: r.try_get("visual_glb_url")?,
                 minimap_url: r.try_get("minimap_url")?,
+                splash_url: None,
+                list_icon_url: None,
                 minimap_transform: mt.0,
                 bounds: bounds.0,
                 default_eye_height_stand: r.try_get("default_eye_height_stand")?,
                 default_eye_height_crouch: r.try_get("default_eye_height_crouch")?,
                 spot_count: spots.len(),
                 is_published: r.try_get("is_published")?,
+                callouts: Vec::new(),
             },
             standing_spots: spots,
         }))
@@ -661,6 +671,8 @@ impl AppStore for PgStore {
                 name: r.try_get("name")?,
                 role: r.try_get("role")?,
                 accent_color: r.try_get("accent_color")?,
+                icon_url: None,
+                role_icon_url: None,
             });
         }
         Ok(out)

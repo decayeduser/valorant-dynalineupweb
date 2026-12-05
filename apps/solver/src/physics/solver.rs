@@ -48,7 +48,8 @@ pub fn solve_for_target(
     let mut summaries: Vec<SpotSolveSummary> = filtered
         .par_iter()
         .map(|spot| {
-            let outcome = solve_for_spot(collision, spot, ability, target, &sweep_filters, deadline);
+            let outcome =
+                solve_for_spot_inner(collision, spot, ability, target, &sweep_filters, deadline, true);
             let min_bounces = outcome.solutions.iter().map(|s| s.bounces).min();
             let best_solution = outcome.solutions.first().cloned();
             SpotSolveSummary {
@@ -83,6 +84,18 @@ pub fn solve_for_spot(
     target: Vec3,
     filters: &SolveFilters,
     deadline: Instant,
+) -> SpotSolveOutcome {
+    solve_for_spot_inner(collision, spot, ability, target, filters, deadline, false)
+}
+
+fn solve_for_spot_inner(
+    collision: &MapCollision,
+    spot: &StandingSpot,
+    ability: &Ability,
+    target: Vec3,
+    filters: &SolveFilters,
+    deadline: Instant,
+    fast_sweep: bool,
 ) -> SpotSolveOutcome {
     if Instant::now() >= deadline {
         return SpotSolveOutcome {
@@ -185,8 +198,10 @@ pub fn solve_for_spot(
             }
 
             // ── 3. 1-Bounce Plane-Reflection Solver ────────────────────────
-            if max_bounces >= 1 && Instant::now() < deadline {
-                // For cleaner runtime on jump/run, prioritize standing/crouch and allow jump on 1-bounce
+            let skip_bounce_in_sweep = fast_sweep
+                && (throw_type != ThrowType::Standing
+                    || raw_solutions.iter().any(|s| s.bounces == 0));
+            if max_bounces >= 1 && !skip_bounce_in_sweep && Instant::now() < deadline {
                 let found_plane = solve_one_bounce_candidates(
                     collision,
                     spot,
@@ -197,6 +212,7 @@ pub fn solve_for_spot(
                     throw_type,
                     max_range.min(time_range),
                     deadline,
+                    fast_sweep,
                     &mut raw_solutions,
                     &mut saw_skybox,
                     &mut saw_geometry,
@@ -457,6 +473,7 @@ fn solve_one_bounce_candidates(
     throw_type: ThrowType,
     max_range: f64,
     deadline: Instant,
+    fast_sweep: bool,
     out: &mut Vec<LineupSolution>,
     saw_skybox: &mut bool,
     saw_geometry: &mut bool,
@@ -470,34 +487,60 @@ fn solve_one_bounce_candidates(
 
     let mut any_plane = false;
     let restitution = cfg.restitution.max(0.2);
+    let min_area = if fast_sweep { 2.4 } else { 0.45 };
 
-    for plane in &collision.bounce_planes {
-        if Instant::now() >= deadline {
+    let mut candidates: Vec<(&BouncePlane, f64, f64)> = collision
+        .bounce_planes
+        .iter()
+        .filter_map(|plane| {
+            if plane.area < min_area {
+                return None;
+            }
+            if ability.physics_model != PhysicsModel::MultiChargeBounce
+                && plane.normal[1] >= cfg.floor_detonate_min_ny
+            {
+                return None;
+            }
+            let d_eye = plane.signed_distance(eye);
+            let d_tgt = plane.signed_distance(target);
+            if d_eye <= 0.12 || d_tgt <= 0.12 {
+                return None;
+            }
+            let lb_dist = plane.min_dist_to_point(eye) + plane.min_dist_to_point(target);
+            if lb_dist > max_range * 1.10 {
+                return None;
+            }
+            Some((plane, d_tgt, lb_dist))
+        })
+        .collect();
+
+    if !candidates.is_empty() {
+        any_plane = true;
+    }
+    candidates.sort_by(|a, b| a.2.total_cmp(&b.2));
+    if fast_sweep {
+        candidates.truncate(26);
+    } else {
+        candidates.truncate(72);
+    }
+
+    let max_hits = if fast_sweep { 1 } else { 4 };
+    let mut hits_found = 0usize;
+
+    for (plane, d_tgt, _lb_dist) in candidates {
+        if Instant::now() >= deadline || hits_found >= max_hits {
             break;
         }
-        // Parabolic mollies detonate immediately on horizontal floors rather than bouncing
-        if ability.physics_model != PhysicsModel::MultiChargeBounce
-            && plane.normal[1] >= cfg.floor_detonate_min_ny
-        {
-            continue;
-        }
-        let d_eye = plane.signed_distance(eye);
-        let d_tgt = plane.signed_distance(target);
-        if d_eye <= 0.12 || d_tgt <= 0.12 {
-            continue;
-        }
-        let lb_dist = plane.min_dist_to_point(eye) + plane.min_dist_to_point(target);
-        if lb_dist > max_range * 1.12 {
-            continue;
-        }
-        any_plane = true;
 
         // Exact elastic mirror + inelastic restitution-scaled mirror seed
         let mirror_elastic = math::reflect_point_plane(target, plane.point, plane.normal);
-        let mirror_seeds: Vec<Vec3> = if restitution < 0.88 {
+        let mirror_seeds: Vec<Vec3> = if restitution < 0.88 && !fast_sweep {
             let scaled_d = d_tgt / restitution;
             let mirror_inelastic = math::sub(target, math::scale(plane.normal, d_tgt + scaled_d));
             vec![mirror_inelastic, mirror_elastic]
+        } else if restitution < 0.88 {
+            let scaled_d = d_tgt / restitution;
+            vec![math::sub(target, math::scale(plane.normal, d_tgt + scaled_d))]
         } else {
             vec![mirror_elastic]
         };
@@ -505,8 +548,7 @@ fn solve_one_bounce_candidates(
         for mirrored_target in mirror_seeds {
             let seeds = math::solve_ballistic_direct_exact(eye, mirrored_target, eff_speed, cfg.gravity);
             for (yaw_rad, pitch_rad, _t_est, is_high) in seeds {
-                // Skip very high mirrored lob when we already check low arcs, except for Sova
-                if is_high && ability.physics_model != PhysicsModel::MultiChargeBounce {
+                if is_high && (fast_sweep || ability.physics_model != PhysicsModel::MultiChargeBounce) {
                     continue;
                 }
                 if !rough_parabola_crosses_plane(eye, yaw_rad, pitch_rad, eff_speed, cfg.gravity, plane, 2.5) {
@@ -535,8 +577,8 @@ fn solve_one_bounce_candidates(
                     charge,
                     1,
                     throw_type,
-                    6.0, // penalty if bounces_used != 1
-                    24,
+                    6.0,
+                    if fast_sweep { 15 } else { 24 },
                     if restitution < 0.88 { 3.2 } else { 1.8 },
                 );
 
@@ -558,6 +600,7 @@ fn solve_one_bounce_candidates(
                         throw_type,
                         ArcKind::Bank,
                     ));
+                    hits_found += 1;
                     break;
                 } else {
                     *saw_geometry = true;
@@ -1243,6 +1286,7 @@ mod tests {
             slot: "E".into(),
             tier: 2,
             description: String::new(),
+            icon_url: None,
             physics_model: PhysicsModel::MultiChargeBounce,
             calibration_status: CalibrationStatus::Estimated,
             patch_version: "9.10".into(),
@@ -1275,6 +1319,7 @@ mod tests {
             slot: "C".into(),
             tier: 1,
             description: String::new(),
+            icon_url: None,
             physics_model: PhysicsModel::ParabolicDetonate,
             calibration_status: CalibrationStatus::Estimated,
             patch_version: "9.10".into(),
@@ -1307,6 +1352,7 @@ mod tests {
             slot: "E".into(),
             tier: 3,
             description: String::new(),
+            icon_url: None,
             physics_model: PhysicsModel::TimeCappedDrop,
             calibration_status: CalibrationStatus::Estimated,
             patch_version: "9.10".into(),

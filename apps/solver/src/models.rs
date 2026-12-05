@@ -181,6 +181,13 @@ impl MapBounds {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MapCallout {
+    pub region: String,
+    pub super_region: String,
+    pub position: Vec3,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MapManifestFile {
     pub slug: String,
     pub name: String,
@@ -192,6 +199,10 @@ pub struct MapManifestFile {
     #[serde(default = "default_collision_file")]
     pub collision_glb_file: String,
     pub minimap_url: String,
+    #[serde(default)]
+    pub splash_url: Option<String>,
+    #[serde(default)]
+    pub list_icon_url: Option<String>,
     pub minimap_transform: MinimapTransform,
     pub bounds: MapBounds,
     #[serde(default = "default_eye_stand")]
@@ -200,6 +211,8 @@ pub struct MapManifestFile {
     pub default_eye_height_crouch: f64,
     #[serde(default = "default_true")]
     pub is_published: bool,
+    #[serde(default)]
+    pub callouts: Vec<MapCallout>,
 }
 
 fn default_version() -> String {
@@ -230,12 +243,18 @@ pub struct MapSummary {
     pub version: String,
     pub visual_glb_url: String,
     pub minimap_url: String,
+    #[serde(default)]
+    pub splash_url: Option<String>,
+    #[serde(default)]
+    pub list_icon_url: Option<String>,
     pub minimap_transform: MinimapTransform,
     pub bounds: MapBounds,
     pub default_eye_height_stand: f64,
     pub default_eye_height_crouch: f64,
     pub spot_count: usize,
     pub is_published: bool,
+    #[serde(default)]
+    pub callouts: Vec<MapCallout>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -340,6 +359,8 @@ pub struct Ability {
     pub slot: String,
     pub tier: u8,
     pub description: String,
+    #[serde(default)]
+    pub icon_url: Option<String>,
     pub physics_model: PhysicsModel,
     pub config: AbilityPhysicsConfig,
     pub calibration_status: CalibrationStatus,
@@ -352,6 +373,10 @@ pub struct AgentWithAbilities {
     pub name: String,
     pub role: String,
     pub accent_color: String,
+    #[serde(default)]
+    pub icon_url: Option<String>,
+    #[serde(default)]
+    pub role_icon_url: Option<String>,
     pub abilities: Vec<Ability>,
 }
 

@@ -12,6 +12,8 @@ import {
   Timer,
 } from "lucide-react";
 import type {
+  Ability,
+  AgentWithAbilities,
   BlockReason,
   LineupSolution,
   SpotSolveSummary,
@@ -23,6 +25,8 @@ import type { InteractionMode } from "@/store/useLineupStore";
 
 interface SolutionPanelProps {
   mode: InteractionMode;
+  activeAgent: AgentWithAbilities | null;
+  activeAbility: Ability | null;
   spots: StandingSpot[];
   selectedTarget: Vec3 | null;
   selectedSpotId: string | null;
@@ -57,15 +61,15 @@ function ChargeBars({ level, maxBars }: { level: number; maxBars: number }) {
       {Array.from({ length: maxBars }).map((_, i) => (
         <span
           key={i}
-          className={`h-2 w-4 rounded-[2px] border ${
+          className={`h-2 w-4 skew-x-[-14deg] rounded-[1px] border ${
             i < level
-              ? "border-sky-300 bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.65)]"
+              ? "border-sky-200 bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.65)]"
               : "border-slate-700 bg-slate-900"
           }`}
         />
       ))}
-      <span className="ml-1 font-mono text-[9px] text-slate-400">
-        {level === 0 ? "TAP" : `${level}/${maxBars}`}
+      <span className="ml-1 font-mono text-[9px] text-slate-300">
+        {level === 0 ? "TAP" : `${level}/${maxBars} CHG`}
       </span>
     </div>
   );
@@ -90,6 +94,8 @@ function ForgivenessPill({ sol }: { sol: LineupSolution }) {
 
 export function SolutionPanel({
   mode,
+  activeAgent,
+  activeAbility,
   spots,
   selectedTarget,
   selectedSpotId,
@@ -113,23 +119,41 @@ export function SolutionPanel({
   const validSummaries = targetSummaries.filter((s) => s.valid);
 
   return (
-    <aside className="flex max-h-[calc(100vh-19.5rem)] w-[328px] flex-col overflow-hidden rounded-xl border border-slate-700/75 bg-panel/90 shadow-2xl backdrop-blur-md">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2.5">
-        <div className="flex items-center gap-2">
-          <Compass className="h-3.5 w-3.5 text-valoCyan" />
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-100">
-            {mode === "target-first" ? "Lineup Solutions" : "Anchor Calculator"}
-          </span>
+    <aside className="valo-glass flex max-h-[calc(100vh-20.5rem)] w-[332px] flex-col overflow-hidden rounded-xl">
+      {/* Header with active ability icon */}
+      <div className="flex items-center justify-between border-b border-white/10 px-3.5 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          {activeAbility?.icon_url ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={activeAbility.icon_url}
+              alt={activeAbility.name}
+              className="h-4 w-4 shrink-0 object-contain opacity-90"
+            />
+          ) : (
+            <Compass className="h-3.5 w-3.5 shrink-0 text-valoCyan" />
+          )}
+          <div className="min-w-0 leading-none">
+            <div className="truncate text-[11px] font-extrabold uppercase tracking-wider text-white">
+              {activeAgent && activeAbility
+                ? `${activeAgent.name} · ${activeAbility.name}`
+                : mode === "target-first"
+                ? "Lineup Solutions"
+                : "Anchor Calculator"}
+            </div>
+            <div className="mt-0.5 font-mono text-[9px] uppercase text-slate-400">
+              {mode === "target-first" ? "Target-First Sweep" : "Stand-First Solver"}
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           {selectedTarget && mode === "target-first" && validSummaries.length > 1 && (
             <button
               onClick={onToggleShowAllArcs}
               className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase transition ${
                 showAllArcs
                   ? "bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/50"
-                  : "bg-slate-800 text-slate-400 hover:text-white"
+                  : "bg-white/10 text-slate-300 hover:text-white"
               }`}
             >
               All Arcs
@@ -139,7 +163,7 @@ export function SolutionPanel({
             <button
               onClick={onClear}
               title="Reset target & standing spot"
-              className="rounded p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+              className="rounded p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
@@ -155,35 +179,35 @@ export function SolutionPanel({
           </div>
         )}
 
-        {/* Empty onboarding prompt */}
+        {/* Empty onboarding card */}
         {!selectedTarget && (
-          <div className="rounded-lg border border-dashed border-slate-700 bg-slate-900/50 p-4 text-center">
-            <MapPin className="mx-auto mb-2 h-6 w-6 text-valoRed/80" />
-            <p className="text-xs font-semibold text-valoSand">
+          <div className="rounded-lg border border-dashed border-white/15 bg-slate-950/55 p-4 text-center">
+            <MapPin className="mx-auto mb-2 h-6 w-6 text-valoRed" />
+            <p className="text-xs font-bold uppercase tracking-wide text-valoSand">
               {mode === "target-first"
-                ? "Click any surface on the 3D map"
+                ? "Click anywhere on Ascent"
                 : selectedSpot
-                ? `Anchored at ${selectedSpot.label}`
-                : "Pick a forced standing anchor"}
+                ? `Locked: ${selectedSpot.label}`
+                : "Select a standing anchor"}
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
               {mode === "target-first"
-                ? "The Rust physics server will test every repeatable standing spot and highlight valid 0-, 1-, and 2-bounce trajectories."
-                : "Now click anywhere on the 3D map or 2D minimap to compute exact angles from this anchor."}
+                ? "Click any spot in 3D, on the radar, or pick an A / B / Mid preset. The Rust solver checks all 30 standing spots live."
+                : "Now click any target surface in 3D or on the official radar to solve exact angles and wall banks."}
             </p>
           </div>
         )}
 
-        {/* Stand-first anchor picker dropdown */}
+        {/* Stand-first anchor selector */}
         {mode === "stand-first" && (
           <div className="space-y-1">
-            <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Forced Standing Spot ({spots.length})
+            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Forced Standing Anchor ({spots.length})
             </label>
             <select
               value={selectedSpotId || ""}
               onChange={(e) => onSelectSpot(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-valoSand outline-none focus:border-valoRed"
+              className="w-full rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-valoSand outline-none focus:border-valoRed"
             >
               <option value="" disabled>
                 Choose a standing anchor...
@@ -200,7 +224,7 @@ export function SolutionPanel({
         {/* Target-first valid standing spots strip */}
         {mode === "target-first" && selectedTarget && targetSummaries.length > 0 && (
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
               <span>Valid Standing Spots</span>
               <span className="font-mono text-sky-300">
                 {validSummaries.length} / {targetSummaries.length}
@@ -219,15 +243,15 @@ export function SolutionPanel({
                       onClick={() => onSelectSpot(spot.id)}
                       className={`flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold transition ${
                         active
-                          ? "border-valoRed bg-valoRed/20 text-white"
-                          : "border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600"
+                          ? "border-valoRed bg-valoRed/25 text-white"
+                          : "border-white/10 bg-slate-950/70 text-slate-300 hover:border-white/30"
                       }`}
                     >
                       <span
                         className="h-1.5 w-1.5 rounded-full"
                         style={{ backgroundColor: col }}
                       />
-                      <span className="max-w-[130px] truncate">{spot.label}</span>
+                      <span className="max-w-[132px] truncate">{spot.label}</span>
                       <span className="font-mono text-[9px] text-slate-400">
                         {sum.min_bounces}B
                       </span>
@@ -239,26 +263,34 @@ export function SolutionPanel({
           </div>
         )}
 
-        {/* Active standing spot positioning instructions */}
+        {/* Active standing spot instructions */}
         {selectedSpot && (
-          <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
+          <div className="rounded-lg border border-white/10 bg-slate-950/75 p-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="truncate text-xs font-bold text-white">
+                <div className="truncate text-xs font-extrabold text-white">
                   {selectedSpot.label}
                 </div>
                 <div className="font-mono text-[10px] text-slate-400">
                   {selectedSpot.zone} ·{" "}
-                  <span className="uppercase">{selectedSpot.side}</span> · (
-                  {selectedSpot.position[0].toFixed(1)}, {selectedSpot.position[1].toFixed(1)},{" "}
-                  {selectedSpot.position[2].toFixed(1)})
+                  <span
+                    className={
+                      selectedSpot.side === "attack"
+                        ? "uppercase text-rose-300"
+                        : selectedSpot.side === "defense"
+                        ? "uppercase text-sky-300"
+                        : "uppercase text-slate-200"
+                    }
+                  >
+                    {selectedSpot.side}
+                  </span>
                 </div>
               </div>
               {selectedTarget && spotSolutions.length > 0 && (
                 <button
                   onClick={onShare}
                   title="Copy shareable short link"
-                  className="shrink-0 rounded-md border border-slate-700 bg-slate-800 p-1.5 text-slate-200 transition hover:border-valoRed hover:text-white"
+                  className="shrink-0 rounded-md border border-white/15 bg-white/5 p-1.5 text-slate-200 transition hover:border-valoRed hover:bg-valoRed hover:text-white"
                 >
                   <Share2 className="h-3.5 w-3.5" />
                 </button>
@@ -290,12 +322,11 @@ export function SolutionPanel({
         {/* Ranked Lineup Cards */}
         {spotSolutions.length > 0 && (
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
               <span>Ranked Arcs ({spotSolutions.length})</span>
               {selectedTarget && (
-                <span className="font-mono text-slate-500">
-                  T({selectedTarget[0].toFixed(1)}, {selectedTarget[1].toFixed(1)},{" "}
-                  {selectedTarget[2].toFixed(1)})
+                <span className="font-mono text-[9.5px] text-slate-500">
+                  {spotSolutions[0].distance_m.toFixed(1)}m dist
                 </span>
               )}
             </div>
@@ -310,24 +341,24 @@ export function SolutionPanel({
                   onClick={() => onSelectSolution(sol.id)}
                   className={`cursor-pointer rounded-lg border p-2.5 transition ${
                     active
-                      ? "border-valoRed/80 bg-panelElevated shadow-lg"
-                      : "border-slate-800 bg-slate-900/55 hover:border-slate-600"
+                      ? "border-valoRed bg-panelElevated/95 shadow-[0_6px_24px_rgba(255,70,85,0.16)]"
+                      : "border-white/10 bg-slate-950/60 hover:border-white/25"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <div className="flex flex-wrap items-center gap-1">
                       <span
-                        className="rounded px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase text-slate-950"
+                        className="rounded px-1.5 py-0.5 font-mono text-[9px] font-black uppercase text-slate-950"
                         style={{ backgroundColor: col }}
                       >
                         {sol.bounces === 0
                           ? "DIRECT"
                           : `${sol.bounces} BOUNCE${sol.bounces > 1 ? "S" : ""}`}
                       </span>
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-slate-300">
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-slate-200">
                         {sol.arc_kind}
                       </span>
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-slate-200">
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-slate-200">
                         {sol.throw_type}
                       </span>
                     </div>
@@ -340,7 +371,7 @@ export function SolutionPanel({
                     </div>
                   )}
 
-                  <div className="mt-2 grid grid-cols-4 gap-1 rounded-md bg-slate-950/65 p-1.5 font-mono text-[10px]">
+                  <div className="mt-2 grid grid-cols-4 gap-1 rounded-md border border-white/5 bg-slate-950/80 p-1.5 font-mono text-[10px]">
                     <div>
                       <div className="text-[8px] uppercase text-slate-500">YAW</div>
                       <div className="font-bold text-slate-100">
@@ -380,7 +411,7 @@ export function SolutionPanel({
                         e.stopPropagation();
                         onOpenAimView(sol.id);
                       }}
-                      className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md bg-valoRed px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white shadow transition hover:bg-rose-500"
+                      className="valo-cut-corner mt-2 flex w-full items-center justify-center gap-1.5 bg-valoRed px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-white shadow transition hover:bg-rose-500"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       Open 103° First-Person Aim View

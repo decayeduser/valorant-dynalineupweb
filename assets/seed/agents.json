@@ -17,8 +17,13 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [15.5, 22.8, 30.2, 38.5],
-          "gravity": 14.2,
+          "charge_speeds": [
+            16.0,
+            23.8,
+            31.8,
+            40.5
+          ],
+          "gravity": 14.0,
           "linear_drag": 0.0,
           "max_bounces": 2,
           "restitution": 0.96,
@@ -32,7 +37,8 @@
           "run_throw_v_fwd": 2.4,
           "effect_radius": 6.0,
           "color_hex": "#38bdf8"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/320b2a48-4d9b-a075-30f1-1f93a9b638fa/abilities/ability2/displayicon.png"
       },
       {
         "id": "sova-shock-bolt",
@@ -46,8 +52,13 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [15.5, 22.8, 30.2, 38.5],
-          "gravity": 14.2,
+          "charge_speeds": [
+            16.0,
+            23.8,
+            31.8,
+            40.5
+          ],
+          "gravity": 14.0,
           "linear_drag": 0.0,
           "max_bounces": 2,
           "restitution": 0.96,
@@ -61,9 +72,12 @@
           "run_throw_v_fwd": 2.4,
           "effect_radius": 3.2,
           "color_hex": "#60a5fa"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/320b2a48-4d9b-a075-30f1-1f93a9b638fa/abilities/ability1/displayicon.png"
       }
-    ]
+    ],
+    "icon_url": "https://media.valorant-api.com/agents/320b2a48-4d9b-a075-30f1-1f93a9b638fa/displayicon.png",
+    "role_icon_url": "https://media.valorant-api.com/agents/roles/1b47567f-8f7b-444b-aae3-b0c634622d10/displayicon.png"
   },
   {
     "slug": "viper",
@@ -83,8 +97,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [25.0],
-          "gravity": 13.8,
+          "charge_speeds": [
+            27.5
+          ],
+          "gravity": 13.4,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.55,
@@ -98,7 +114,8 @@
           "run_throw_v_fwd": 2.6,
           "effect_radius": 4.5,
           "color_hex": "#22c55e"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/707eab51-4836-f488-046a-cda6bf494859/abilities/grenade/displayicon.png"
       },
       {
         "id": "viper-poison-cloud",
@@ -112,8 +129,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [19.5],
-          "gravity": 16.4,
+          "charge_speeds": [
+            21.0
+          ],
+          "gravity": 15.8,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.4,
@@ -127,9 +146,12 @@
           "run_throw_v_fwd": 2.4,
           "effect_radius": 4.5,
           "color_hex": "#10b981"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/707eab51-4836-f488-046a-cda6bf494859/abilities/ability1/displayicon.png"
       }
-    ]
+    ],
+    "icon_url": "https://media.valorant-api.com/agents/707eab51-4836-f488-046a-cda6bf494859/displayicon.png",
+    "role_icon_url": "https://media.valorant-api.com/agents/roles/4ee40330-ecdd-4f2f-98a8-eb1243428373/displayicon.png"
   },
   {
     "slug": "brimstone",
@@ -149,8 +171,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [25.6],
-          "gravity": 14.0,
+          "charge_speeds": [
+            27.0
+          ],
+          "gravity": 13.8,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.72,
@@ -164,9 +188,12 @@
           "run_throw_v_fwd": 2.6,
           "effect_radius": 4.2,
           "color_hex": "#f97316"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/9f0d8ba9-4140-b941-57d3-a7ad57c6b417/abilities/ability1/displayicon.png"
       }
-    ]
+    ],
+    "icon_url": "https://media.valorant-api.com/agents/9f0d8ba9-4140-b941-57d3-a7ad57c6b417/displayicon.png",
+    "role_icon_url": "https://media.valorant-api.com/agents/roles/4ee40330-ecdd-4f2f-98a8-eb1243428373/displayicon.png"
   },
   {
     "slug": "killjoy",
@@ -186,8 +213,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [20.5],
-          "gravity": 15.8,
+          "charge_speeds": [
+            22.0
+          ],
+          "gravity": 15.2,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.45,
@@ -201,9 +230,12 @@
           "run_throw_v_fwd": 2.4,
           "effect_radius": 4.5,
           "color_hex": "#eab308"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/1e58de9c-4950-5125-93e9-a0aee9f98746/abilities/grenade/displayicon.png"
       }
-    ]
+    ],
+    "icon_url": "https://media.valorant-api.com/agents/1e58de9c-4950-5125-93e9-a0aee9f98746/displayicon.png",
+    "role_icon_url": "https://media.valorant-api.com/agents/roles/5fc02f99-4091-4486-a531-98459a3e95e9/displayicon.png"
   },
   {
     "slug": "kayo",
@@ -223,8 +255,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [22.4],
-          "gravity": 15.2,
+          "charge_speeds": [
+            24.5
+          ],
+          "gravity": 14.8,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.58,
@@ -238,7 +272,8 @@
           "run_throw_v_fwd": 2.5,
           "effect_radius": 4.5,
           "color_hex": "#818cf8"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/601dbbe7-43ce-be57-2a40-4abd24953621/abilities/grenade/displayicon.png"
       },
       {
         "id": "kayo-zero-point",
@@ -252,8 +287,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [29.5],
-          "gravity": 13.5,
+          "charge_speeds": [
+            32.0
+          ],
+          "gravity": 13.2,
           "linear_drag": 0.0,
           "max_bounces": 0,
           "restitution": 0.0,
@@ -267,9 +304,12 @@
           "run_throw_v_fwd": 2.2,
           "effect_radius": 8.0,
           "color_hex": "#6366f1"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/601dbbe7-43ce-be57-2a40-4abd24953621/abilities/ability2/displayicon.png"
       }
-    ]
+    ],
+    "icon_url": "https://media.valorant-api.com/agents/601dbbe7-43ce-be57-2a40-4abd24953621/displayicon.png",
+    "role_icon_url": "https://media.valorant-api.com/agents/roles/1b47567f-8f7b-444b-aae3-b0c634622d10/displayicon.png"
   },
   {
     "slug": "gekko",
@@ -289,8 +329,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [21.8],
-          "gravity": 15.0,
+          "charge_speeds": [
+            23.8
+          ],
+          "gravity": 14.6,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.5,
@@ -304,9 +346,12 @@
           "run_throw_v_fwd": 2.5,
           "effect_radius": 5.2,
           "color_hex": "#a3e635"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/e370fa57-4757-3604-3648-499e1f642d3f/abilities/grenade/displayicon.png"
       }
-    ]
+    ],
+    "icon_url": "https://media.valorant-api.com/agents/e370fa57-4757-3604-3648-499e1f642d3f/displayicon.png",
+    "role_icon_url": "https://media.valorant-api.com/agents/roles/1b47567f-8f7b-444b-aae3-b0c634622d10/displayicon.png"
   },
   {
     "slug": "sage",
@@ -326,8 +371,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [22.2],
-          "gravity": 14.8,
+          "charge_speeds": [
+            24.2
+          ],
+          "gravity": 14.4,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.68,
@@ -341,9 +388,12 @@
           "run_throw_v_fwd": 2.4,
           "effect_radius": 5.0,
           "color_hex": "#2dd4bf"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/569fdd95-4d10-43ab-ca70-79becc718b46/abilities/ability1/displayicon.png"
       }
-    ]
+    ],
+    "icon_url": "https://media.valorant-api.com/agents/569fdd95-4d10-43ab-ca70-79becc718b46/displayicon.png",
+    "role_icon_url": "https://media.valorant-api.com/agents/roles/5fc02f99-4091-4486-a531-98459a3e95e9/displayicon.png"
   },
   {
     "slug": "deadlock",
@@ -363,8 +413,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [22.0],
-          "gravity": 15.1,
+          "charge_speeds": [
+            24.0
+          ],
+          "gravity": 14.6,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.52,
@@ -378,9 +430,12 @@
           "run_throw_v_fwd": 2.4,
           "effect_radius": 6.0,
           "color_hex": "#cbd5e1"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/cc8b64c8-4b25-4ff9-6e7f-37b4da43d235/abilities/ability2/displayicon.png"
       }
-    ]
+    ],
+    "icon_url": "https://media.valorant-api.com/agents/cc8b64c8-4b25-4ff9-6e7f-37b4da43d235/displayicon.png",
+    "role_icon_url": "https://media.valorant-api.com/agents/roles/5fc02f99-4091-4486-a531-98459a3e95e9/displayicon.png"
   },
   {
     "slug": "cypher",
@@ -400,8 +455,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [18.4],
-          "gravity": 16.8,
+          "charge_speeds": [
+            20.0
+          ],
+          "gravity": 16.0,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.35,
@@ -415,9 +472,12 @@
           "run_throw_v_fwd": 2.2,
           "effect_radius": 3.8,
           "color_hex": "#e2e8f0"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/117ed9e3-49f3-6512-3ccf-0cada7e3823b/abilities/ability1/displayicon.png"
       }
-    ]
+    ],
+    "icon_url": "https://media.valorant-api.com/agents/117ed9e3-49f3-6512-3ccf-0cada7e3823b/displayicon.png",
+    "role_icon_url": "https://media.valorant-api.com/agents/roles/5fc02f99-4091-4486-a531-98459a3e95e9/displayicon.png"
   },
   {
     "slug": "raze",
@@ -437,8 +497,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [21.6],
-          "gravity": 15.4,
+          "charge_speeds": [
+            23.5
+          ],
+          "gravity": 14.8,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.65,
@@ -452,9 +514,12 @@
           "run_throw_v_fwd": 2.6,
           "effect_radius": 4.2,
           "color_hex": "#fb923c"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/f94c3b30-42be-e959-889c-5aa313dba261/abilities/ability2/displayicon.png"
       }
-    ]
+    ],
+    "icon_url": "https://media.valorant-api.com/agents/f94c3b30-42be-e959-889c-5aa313dba261/displayicon.png",
+    "role_icon_url": "https://media.valorant-api.com/agents/roles/dbe8757e-9e92-4ed4-b39f-9dfc589691d4/displayicon.png"
   },
   {
     "slug": "phoenix",
@@ -474,8 +539,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [21.5],
-          "gravity": 12.2,
+          "charge_speeds": [
+            23.0
+          ],
+          "gravity": 12.0,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.55,
@@ -489,9 +556,12 @@
           "run_throw_v_fwd": 2.4,
           "effect_radius": 4.0,
           "color_hex": "#fb7185"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/abilities/ability1/displayicon.png"
       }
-    ]
+    ],
+    "icon_url": "https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/displayicon.png",
+    "role_icon_url": "https://media.valorant-api.com/agents/roles/dbe8757e-9e92-4ed4-b39f-9dfc589691d4/displayicon.png"
   },
   {
     "slug": "fade",
@@ -511,8 +581,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [24.2],
-          "gravity": 11.8,
+          "charge_speeds": [
+            26.0
+          ],
+          "gravity": 11.6,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.5,
@@ -526,7 +598,8 @@
           "run_throw_v_fwd": 2.5,
           "effect_radius": 6.5,
           "color_hex": "#c084fc"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/dade69b4-4f5a-8528-247b-219e5a1facd6/abilities/ability2/displayicon.png"
       },
       {
         "id": "fade-seize",
@@ -540,8 +613,10 @@
         "calibration_status": "estimated",
         "patch_version": "9.10",
         "config": {
-          "charge_speeds": [23.5],
-          "gravity": 12.2,
+          "charge_speeds": [
+            25.2
+          ],
+          "gravity": 12.0,
           "linear_drag": 0.0,
           "max_bounces": 1,
           "restitution": 0.5,
@@ -555,8 +630,11 @@
           "run_throw_v_fwd": 2.5,
           "effect_radius": 5.5,
           "color_hex": "#a855f7"
-        }
+        },
+        "icon_url": "https://media.valorant-api.com/agents/dade69b4-4f5a-8528-247b-219e5a1facd6/abilities/ability1/displayicon.png"
       }
-    ]
+    ],
+    "icon_url": "https://media.valorant-api.com/agents/dade69b4-4f5a-8528-247b-219e5a1facd6/displayicon.png",
+    "role_icon_url": "https://media.valorant-api.com/agents/roles/1b47567f-8f7b-444b-aae3-b0c634622d10/displayicon.png"
   }
 ]
