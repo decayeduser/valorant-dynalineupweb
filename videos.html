@@ -3,101 +3,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Videos</title>
+    <title>Videos — ValoLineup</title>
+    <link rel="icon" type="image/svg+xml" href="foto/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="config.js"></script>
+    <script src="api.js"></script>
 </head>
 <body>
-    
-    <div class="top-bar">
+    <header class="top-bar">
         <a href="index.html" class="logo-link">
-            <img src="foto/logo.png" alt="Website Logo" class="logo">
+            <img src="foto/logo.svg" alt="ValoLineup" class="logo">
         </a>
-        <div class="nav-links">
-            <a href="lineup.html" data-text="navLineups">Lineups</a>
-            <a href="scanner.html" class="nav-scanner-pill" data-text="navScanner">AI Scanner</a>
-            <a href="favorites.html" data-text="navFavorites">Favorites</a>
-            <a href="crosshairs.html" data-text="navCrosshairs">Crosshairs</a>
-            <a href="news.html" data-text="navNews">News</a>
-            <a href="videos.html" data-text="navVideos">Videos</a>
-            <a href="submit.html" data-text="navSubmit">Submit</a>
+        <nav class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="lineup.html">Lineups</a>
+            <a href="favorites.html">Favorites</a>
+            <a href="crosshairs.html">Crosshairs</a>
+            <a href="news.html">News</a>
+            <a href="videos.html" class="nav-active">Videos</a>
+        </nav>
+    </header>
+
+    <main class="main-content">
+        <div class="section-header">
+            <h2 class="section-title">Tactical Lineup Guides &amp; Analysis</h2>
+            <div class="seg-tabs" id="vid-cat-tabs">
+                <button class="seg-btn active" onclick="filterVids('all', this)">All Long-Form</button>
+                <button class="seg-btn" onclick="filterVids('Indexed', this)">Indexed Guides</button>
+                <button class="seg-btn" onclick="filterVids('Sova Guides', this)">Sova Guides</button>
+                <button class="seg-btn" onclick="filterVids('Pro Analysis', this)">Pro Analysis</button>
+            </div>
         </div>
-    </div>
 
-    <div class="main-content">
-        <h2 class="section-title" data-text="videosTitle">Latest Community Videos</h2>
-        
-        <div id="loading-text" class="loading-state" data-text="videosLoading">CONNECTING TO YOUTUBE...</div>
+        <div id="vid-loading" class="empty-state-box">Loading curated long-form guides (Shorts automatically excluded)...</div>
         <div id="videos-container" class="video-grid"></div>
-    </div>
+    </main>
 
-    <footer class="beta-footer" data-text="footerText">
-        BETA 1.0.0
-    </footer>
+    <footer class="beta-footer" data-text="footerText">VALOLINEUP · TACTICAL UTILITY ATLAS</footer>
 
-    <script src="videos_data.js"></script>
     <script>
-        const container = document.getElementById('videos-container');
-        const loadingText = document.getElementById('loading-text');
+        let allVideos = [];
+        let activeTag = "all";
 
-        async function fetchVideos() {
-            if (typeof targetChannels === 'undefined') return;
-            
-            let allVideos = [];
-
-            for (const channel of targetChannels) {
-                try {
-                    const rssUrl = encodeURIComponent(`https://www.youtube.com/feeds/videos.xml?channel_id=${channel.id}`);
-                    const response = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`);
-                    const data = await response.json();
-                    
-                    if (data.status === 'ok') {
-                        // FILTER: Removes any video with '#short' in the title
-                        const longFormItems = data.items.filter(item => !item.title.toLowerCase().includes('#short'));
-
-                        const videos = longFormItems.slice(0, 6).map(item => ({
-                            title: item.title,
-                            link: item.link,
-                            thumbnail: item.thumbnail,
-                            author: item.author, 
-                            date: new Date(item.pubDate)
-                        }));
-                        allVideos = allVideos.concat(videos);
-                    }
-                } catch (error) {
-                    console.error("Error fetching for", channel.name, error);
-                }
-            }
-
-            allVideos.sort((a, b) => b.date - a.date);
-
-            loadingText.style.display = 'none';
-
-            allVideos.forEach(video => {
-                const card = document.createElement('a');
-                card.className = 'video-grid-card';
-                card.href = video.link; 
-                card.target = '_blank'; 
-                
-                card.innerHTML = `
-                    <div class="video-grid-thumb" style="background-image: url('${video.thumbnail}')">
-                        <div class="play-overlay">▶</div>
-                    </div>
-                    <div class="video-grid-info">
-                        <div class="video-grid-author">${video.author}</div>
-                        <div class="video-grid-title">${video.title}</div>
-                        <div class="video-grid-date">${video.date.toLocaleDateString()}</div>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
+        function filterVids(tag, btn) {
+            activeTag = tag;
+            document.querySelectorAll("#vid-cat-tabs .seg-btn").forEach(b => b.classList.remove("active"));
+            if (btn) btn.classList.add("active");
+            renderVids();
         }
 
-        fetchVideos();
-    </script>
+        function renderVids() {
+            const box = document.getElementById("videos-container");
+            const items = activeTag === "all"
+                ? allVideos
+                : allVideos.filter(v => (v.tag || "").toLowerCase().includes(activeTag.toLowerCase()));
+            if (!items.length) {
+                box.innerHTML = `<div class="empty-state-box" style="grid-column:1/-1;">No videos in this category yet.</div>`;
+                return;
+            }
+            box.innerHTML = items.map(v => `
+                <a class="video-grid-card" href="${escHtml(v.link)}" target="_blank" rel="noopener noreferrer">
+                    <div class="video-grid-thumb" style="background-image:url('${encodeURI(v.thumbnail)}')">
+                        <span class="vid-tag-pill">${escHtml(v.tag || "Guide")}</span>
+                        <span class="vid-dur-pill">${escHtml(formatSec(v.duration_sec))}</span>
+                    </div>
+                    <div class="video-grid-info">
+                        <div class="video-grid-author">${escHtml(v.channel)}</div>
+                        <div class="video-grid-title">${escHtml(v.title)}</div>
+                    </div>
+                </a>
+            `).join("");
+        }
 
+        (async function loadVideos() {
+            const loader = document.getElementById("vid-loading");
+            try {
+                const res = await apiFetch("/api/videos/feed");
+                allVideos = res.videos || [];
+                loader.style.display = "none";
+                renderVids();
+            } catch (_) {
+                loader.innerText = "Unable to load video feed right now. Please try again shortly.";
+            }
+        })();
+    </script>
 </body>
 </html>

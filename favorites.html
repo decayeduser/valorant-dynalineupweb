@@ -3,77 +3,82 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Favorites</title>
+    <title>Favorites — ValoLineup</title>
+    <link rel="icon" type="image/svg+xml" href="foto/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="config.js"></script>
     <script src="api.js"></script>
 </head>
 <body>
-
-    <div class="top-bar">
+    <header class="top-bar">
         <a href="index.html" class="logo-link">
-            <img src="foto/logo.png" alt="Website Logo" class="logo">
+            <img src="foto/logo.svg" alt="ValoLineup" class="logo">
         </a>
-        <div class="nav-links">
-            <a href="lineup.html" data-text="navLineups">Lineups</a>
-            <a href="scanner.html" class="nav-scanner-pill" data-text="navScanner">AI Scanner</a>
-            <a href="favorites.html" class="nav-active" data-text="navFavorites">Favorites</a>
-            <a href="crosshairs.html" data-text="navCrosshairs">Crosshairs</a>
-            <a href="news.html" data-text="navNews">News</a>
-            <a href="videos.html" data-text="navVideos">Videos</a>
-            <a href="submit.html" data-text="navSubmit">Submit</a>
+        <nav class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="lineup.html">Lineups</a>
+            <a href="favorites.html" class="nav-active">Favorites</a>
+            <a href="crosshairs.html">Crosshairs</a>
+            <a href="news.html">News</a>
+            <a href="videos.html">Videos</a>
+        </nav>
+    </header>
+
+    <main class="main-content">
+        <div class="section-header">
+            <h2 class="section-title">Saved Lineups</h2>
+            <a href="lineup.html" class="section-link">Explore Map →</a>
         </div>
-    </div>
 
-    <div class="main-content">
-        <h2 class="section-title" data-text="favoritesTitle">My Saved Lineups</h2>
-
-        <div id="empty-state" class="placeholder-text" style="display: none;" data-text="favoritesEmpty">
-            You haven't saved any lineups yet. Go click some hearts!
+        <div id="empty-state" class="empty-state-box" style="display:none;">
+            You haven't bookmarked any lineups yet. Click the heart on any lineup to save it here.
+            <div style="margin-top:14px;"><a href="lineup.html" class="btn btn-primary btn-sm">Browse Lineups</a></div>
         </div>
 
         <div id="favorites-container" class="rec-grid"></div>
-    </div>
+    </main>
 
-    <footer class="beta-footer" data-text="footerText">
-        BETA 2.0 · AI YOUTUBE LINEUP SCANNER
-    </footer>
+    <footer class="beta-footer" data-text="footerText">VALOLINEUP · TACTICAL UTILITY ATLAS</footer>
 
     <script src="lineups.js"></script>
     <script>
         (async function renderFavorites() {
-            const container = document.getElementById('favorites-container');
-            const emptyState = document.getElementById('empty-state');
-            const favs = JSON.parse(localStorage.getItem('lineup_favs') || '[]');
-            if (favs.length === 0) {
-                emptyState.style.display = 'block';
-                return;
-            }
+            const container = document.getElementById("favorites-container");
+            const emptyState = document.getElementById("empty-state");
+            const favs = JSON.parse(localStorage.getItem("lineup_favs") || "[]");
+            if (!favs.length) { emptyState.style.display = "block"; return; }
+
             const res = await loadAllLineups();
-            const myLineups = res.lineups.filter(l => favs.includes(l.id));
-            if (myLineups.length === 0) {
-                emptyState.style.display = 'block';
-                return;
-            }
-            myLineups.forEach(lineup => {
-                const card = document.createElement('div');
-                card.className = 'rec-card';
-                const bg = (lineup.frames && lineup.frames.aim) || lineup.image;
-                card.style.backgroundImage = `url('${encodeURI(bg)}')`;
-                card.onclick = () => window.location.href = `lineup.html?id=${encodeURIComponent(lineup.id)}`;
-                const ab = formatAbility(lineup.ability);
+            const mine = res.lineups.filter(l => favs.includes(l.id));
+            if (!mine.length) { emptyState.style.display = "block"; return; }
+
+            mine.forEach(lu => {
+                const card = document.createElement("div");
+                card.className = "rec-card";
+                const bg = (lu.frames && lu.frames.aim) || lu.image;
+                const ab = formatAbility(lu.ability);
+                card.onclick = () => { window.location.href = `lineup.html?id=${encodeURIComponent(lu.id)}`; };
                 card.innerHTML = `
-                    <div class="fav-btn" onclick="toggleFavorite('${escHtml(lineup.id)}', event, this)">💛</div>
-                    <div class="card-content">
-                        <div class="card-category">${escHtml(lineup.agent.toUpperCase())} · ${escHtml(lineup.map.toUpperCase())}</div>
-                        <div class="card-title">${escHtml(lineup.title)}</div>
-                        <div class="card-badges">
+                    <div class="rec-thumb" style="background-image:url('${encodeURI(bg)}')">
+                        <button class="fav-btn" onclick="toggleFavorite('${escHtml(lu.id)}', event, this)">💛</button>
+                        <div class="rec-thumb-meta">
+                            <span class="meta-badge">${escHtml(lu.map)}</span>
                             <span class="meta-badge ${ab.cls}">${escHtml(ab.label)}</span>
-                            ${renderChargeBars(lineup.charges)}
-                            ${renderBounceDiamonds(lineup.bounces)}
+                        </div>
+                    </div>
+                    <div class="rec-body">
+                        <div class="rec-title">${escHtml(lu.title)}</div>
+                        <div class="rec-route">
+                            <span style="color:var(--origin);">${escHtml(lu.origin_callout || "Shoot")}</span>
+                            <span>→</span>
+                            <span style="color:#ff7a85;">${escHtml(lu.target_callout || "Land")}</span>
+                        </div>
+                        <div class="badges-row" style="margin-top:auto;">
+                            ${renderChargeBars(lu.charges)}
+                            ${renderBounceDiamonds(lu.bounces)}
                         </div>
                     </div>
                 `;

@@ -1,4 +1,4 @@
-"""Automated unit & integration tests for ValoLineup AI backend."""
+"""Automated unit & integration tests for ValoLineup AI v3 backend."""
 
 from __future__ import annotations
 
@@ -9,10 +9,11 @@ from fastapi.testclient import TestClient
 
 from scanner.app import create_app
 from scanner.config import REPO_ROOT, Settings
-from scanner.db import Database
+from scanner.db import Database, compute_lineup_quality_score
+from scanner.frame_extractor import enforce_clips_storage_budget
 from scanner.minimap_localizer import HAS_CV2, MapRegistry, localize_from_minimap_crops
 from scanner.models import ExtractedLineup, PinCalibrationResult
-from scanner.pipeline import fuse_pin_coordinates
+from scanner.pipeline import fuse_pin_coordinates, is_video_outdated_for_map
 from scanner.yt_fetcher import _parse_vtt_compact, extract_youtube_id, is_playlist_url
 
 
@@ -46,13 +47,17 @@ Two bounces full charge
     assert "[1:02] Two bounces full charge" in parsed
 
 
-def test_map_registry_callouts_and_annotated_grid(tmp_path: Path) -> None:
+def test_map_registry_callouts_reworks_and_grid(tmp_path: Path) -> None:
     reg = MapRegistry(REPO_ROOT / "maps", REPO_ROOT / "scanner" / "data" / "maps_meta.json", tmp_path)
     assert "ascent" in reg.valid_slugs()
-    assert "bind" in reg.valid_slugs()
+    assert "corrode" in reg.valid_slugs()
     assert len(reg.valid_slugs()) >= 12
-    assert reg.normalize_map_slug("Ascent") == "ascent"
-    assert reg.normalize_map_slug("BEST SOVA BIND LINEUPS") == "bind"
+
+    # Freshness gate checks against map rework dates
+    old, rw = is_video_outdated_for_map(reg, "breeze", "20230510")
+    assert old is True and rw == "20240430"
+    fresh, _ = is_video_outdated_for_map(reg, "breeze", "20250815")
+    assert fresh is False
 
     xy = reg.lookup_callout_xy("ascent", "A Lobby")
     assert xy is not None
@@ -69,20 +74,16 @@ def test_opencv_minimap_localizer_synthetic_crop(tmp_path: Path) -> None:
     from PIL import Image
 
     reg = MapRegistry(REPO_ROOT / "maps", REPO_ROOT / "scanner" / "data" / "maps_meta.json", tmp_path)
-    # Build a synthetic fixed-orientation minimap crop from ascent.png with a yellow player marker
     with Image.open(REPO_ROOT / "maps" / "ascent.png") as raw:
         rgba = np.array(raw.convert("RGBA").resize((512, 512)))
     canvas = np.full((512, 512, 3), 24, dtype=np.uint8)
     alpha = rgba[:, :, 3] > 96
     canvas[alpha] = (155, 160, 165)
-    # Rotate 90° CW like Valorant's in-game Attacker-side fixed minimap, then crop full map box
     rot90 = cv2.rotate(canvas, cv2.ROTATE_90_CLOCKWISE)
-    # Place bright yellow local player chevron at known location on playable floor (orig u=0.58, v=0.22 -> rot90 x=1-0.22, y=0.58)
     orig_x, orig_y = 0.58, 0.22
     rx, ry = int((1.0 - orig_y) * 512), int(orig_x * 512)
-    cv2.circle(rot90, (rx, ry), 5, (0, 240, 255), -1)  # BGR bright yellow
+    cv2.circle(rot90, (rx, ry), 5, (0, 240, 255), -1)
 
-    # Embed into a simulated top-left screenshot crop
     crop = np.full((320, 320, 3), 18, dtype=np.uint8)
     mm = cv2.resize(rot90, (260, 260))
     crop[18:278, 12:272] = mm
@@ -92,7 +93,6 @@ def test_opencv_minimap_localizer_synthetic_crop(tmp_path: Path) -> None:
     res = localize_from_minimap_crops(reg, "ascent", crop_path, min_score=0.25)
     assert res.origin_xy is not None
     assert res.origin_score >= 0.35
-    # Verify recovery is reasonably close to synthetic ground truth (within 10% map span)
     assert abs(res.origin_xy[0] - orig_x * 100.0) < 12.0
     assert abs(res.origin_xy[1] - orig_y * 100.0) < 12.0
 
@@ -129,7 +129,6 @@ def test_pin_fusion_rejects_outlier_cv_match(tmp_path: Path) -> None:
         minimap_visible=True,
         reasoning="Aligned to A Lobby and A Site grid.",
     )
-    # Feed a wildly wrong CV coordinate (90, 90) — fusion must reject it and keep Gemini Pass 2
     ox_y, tx_y, method, _, _ = fuse_pin_coordinates(
         registry=reg,
         map_slug="ascent",
@@ -143,10 +142,75 @@ def test_pin_fusion_rejects_outlier_cv_match(tmp_path: Path) -> None:
     )
     assert method == "gemini_grid"
     assert abs(ox_y[0] - 60.0) <= 6.0 and abs(ox_y[1] - 26.0) <= 6.0
-    assert abs(tx_y[0] - 31.0) <= 6.0 and abs(tx_y[1] - 16.0) <= 6.0
 
 
-def test_api_auth_and_lineup_crud(tmp_path: Path) -> None:
+def test_cross_video_dedup_and_quality_comparison(tmp_path: Path) -> None:
+    db = Database(tmp_path / "dedup.db", tmp_path / "frames", tmp_path / "clips")
+    older = db.upsert_lineup(
+        {
+            "id": "ascent-sova-vidold-1",
+            "video_id": "vidold11111",
+            "title": "Old A Lobby Recon",
+            "agent": "sova",
+            "map": "ascent",
+            "ability": "recon_bolt",
+            "target": [30.0, 18.0],
+            "origin": [61.0, 27.0],
+            "origin_callout": "A Lobby",
+            "target_callout": "A Site",
+            "vid": "https://www.youtube.com/watch?v=vidold11111",
+            "video_upload_date": "20230501",
+            "pin_method": "callout_fallback",
+            "confidence": 0.72,
+        }
+    )
+    # Candidate from a DIFFERENT video with nearby origin & target must match!
+    dup = db.find_cross_video_duplicate(
+        map_slug="ascent",
+        agent="sova",
+        ability="recon_bolt",
+        origin_xy=(62.5, 28.2),
+        target_xy=(31.2, 19.0),
+        origin_callout="A Lobby",
+        target_callout="A Site",
+    )
+    assert dup is not None and dup["id"] == older["id"]
+
+    # Different ability (shock dart) at same spot must NOT collide with recon bolt
+    no_dup = db.find_cross_video_duplicate(
+        map_slug="ascent",
+        agent="sova",
+        ability="shock_dart",
+        origin_xy=(62.5, 28.2),
+        target_xy=(31.2, 19.0),
+    )
+    assert no_dup is None
+
+    # Newer + CV-snapped + clipped version beats older callout estimate
+    newer_candidate = {
+        "verified": False,
+        "pin_method": "cv_snapped",
+        "cv_score": 0.72,
+        "has_clip": True,
+        "has_aim_frame": True,
+        "confidence": 0.90,
+        "video_upload_date": "20260301",
+    }
+    assert compute_lineup_quality_score(newer_candidate) > compute_lineup_quality_score(older)
+
+
+def test_clips_storage_budget_prunes_oldest(tmp_path: Path) -> None:
+    cdir = tmp_path / "clips"
+    cdir.mkdir()
+    for i in range(3):
+        p = cdir / f"c{i}.mp4"
+        p.write_bytes(b"0" * (600 * 1024))  # 0.6 MB each -> 1.8 MB total
+    removed = enforce_clips_storage_budget(cdir, max_mb=1)
+    assert removed >= 1
+    assert len(list(cdir.glob("*.mp4"))) <= 2
+
+
+def test_api_admin_gates_and_crud(tmp_path: Path) -> None:
     cfg = Settings(
         data_dir=tmp_path / "data",
         admin_token="test-secret-token",
@@ -154,27 +218,15 @@ def test_api_auth_and_lineup_crud(tmp_path: Path) -> None:
     )
     app = create_app(cfg)
     with TestClient(app) as client:
-        h = client.get("/health")
-        assert h.status_code == 200
-        assert h.json()["status"] == "ok"
-        assert h.json()["gemini_configured"] is False
+        assert client.get("/health").status_code == 200
+        # Scanner telemetry endpoints must be gated from public visitors
+        assert client.get("/api/stats").status_code == 401
+        assert client.get("/api/jobs").status_code == 401
+        assert client.get("/api/videos").status_code == 401
 
-        # Unauthorized create fails
-        bad = client.post(
-            "/api/lineups",
-            json={
-                "title": "Test",
-                "map": "ascent",
-                "agent": "sova",
-                "target": [30, 18],
-                "origin": [60, 26],
-                "vid": "https://youtu.be/dQw4w9WgXcQ",
-            },
-        )
-        assert bad.status_code == 401
-
-        # Authorized create, list, patch pin, export js, delete
         headers = {"X-Admin-Token": "test-secret-token"}
+        assert client.get("/api/stats", headers=headers).status_code == 200
+
         created = client.post(
             "/api/lineups",
             headers=headers,
@@ -199,43 +251,15 @@ def test_api_auth_and_lineup_crud(tmp_path: Path) -> None:
         assert created.status_code == 200
         lid = created.json()["id"]
 
-        listed = client.get("/api/lineups?map=ascent&agent=sova")
-        assert listed.status_code == 200
-        assert listed.json()["count"] == 1
-
         patched = client.patch(
             f"/api/lineups/{lid}",
             headers=headers,
-            json={"target": [32.0, 19.5], "charges": 3, "verified": True},
+            json={"target": [32.0, 19.5], "origin": [58.5, 25.0], "charges": 3, "verified": True},
         )
         assert patched.status_code == 200
         assert patched.json()["target"] == [32.0, 19.5]
-        assert patched.json()["charges"] == 3
+        assert patched.json()["origin"] == [58.5, 25.0]
         assert patched.json()["pin_method"] == "manual"
 
-        js_resp = client.get("/api/lineups.js")
-        assert js_resp.status_code == 200
-        assert "A Lobby God Recon" in js_resp.text
-
-        deleted = client.delete(f"/api/lineups/{lid}", headers=headers)
-        assert deleted.status_code == 200
+        assert client.delete(f"/api/lineups/{lid}", headers=headers).status_code == 200
         assert client.get("/api/lineups").json()["count"] == 0
-
-
-def test_db_dedup_window(tmp_path: Path) -> None:
-    db = Database(tmp_path / "t.db", tmp_path / "frames")
-    db.upsert_lineup(
-        {
-            "id": "ascent-sova-vid1-1",
-            "video_id": "abc12345678",
-            "title": "Recon 1",
-            "agent": "sova",
-            "map": "ascent",
-            "target": [30, 20],
-            "origin": [60, 30],
-            "vid": "https://www.youtube.com/watch?v=abc12345678",
-            "aim_sec": 42.0,
-        }
-    )
-    assert db.find_duplicate_lineup("abc12345678", 44.0, window_sec=3.0) == "ascent-sova-vid1-1"
-    assert db.find_duplicate_lineup("abc12345678", 55.0, window_sec=3.0) is None

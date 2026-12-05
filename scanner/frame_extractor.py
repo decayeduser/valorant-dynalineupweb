@@ -1,13 +1,16 @@
-"""Fast ffmpeg keyframe extraction for Stand / Aim / Land images + minimap/HUD crops."""
+"""Fast ffmpeg keyframe extraction, minimap cropping, and trimmed MP4 lineup clip chopping."""
 
 from __future__ import annotations
 
+import logging
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from PIL import Image
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -54,6 +57,118 @@ def extract_single_frame(
     return proc.returncode == 0 and out_path.exists() and out_path.stat().st_size > 1000
 
 
+def chop_lineup_clip(
+    ffmpeg_bin: str,
+    video_path: Path,
+    start_sec: float,
+    end_sec: float,
+    dest_mp4: Path,
+    duration_sec: int = 0,
+    max_clip_duration: float = 24.0,
+) -> Optional[Path]:
+    """
+    Chops a single lineup segment from the source video into a clean, fast-start
+    web-ready 720p H.264 MP4 clip (~1-3 MB) so the viewer loops ONLY the exact lineup.
+    """
+    start = max(0.0, float(start_sec) - 0.4)
+    raw_end = float(end_sec) + 0.6 if end_sec > start + 2.0 else start + 12.0
+    if duration_sec > 2:
+        raw_end = min(raw_end, float(duration_sec))
+    clip_dur = max(3.0, min(max_clip_duration, raw_end - start))
+    dest_mp4.parent.mkdir(parents=True, exist_ok=True)
+
+    cmd = [
+        ffmpeg_bin,
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-ss",
+        f"{start:.2f}",
+        "-i",
+        str(video_path),
+        "-t",
+        f"{clip_dur:.2f}",
+        "-vf",
+        "scale='min(1280,iw)':-2",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "27",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "96k",
+        "-movflags",
+        "+faststart",
+        str(dest_mp4),
+    ]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
+        if proc.returncode == 0 and dest_mp4.exists() and dest_mp4.stat().st_size > 20_000:
+            return dest_mp4
+        # Retry video-only if audio stream is absent or unsupported
+        cmd_no_audio = [
+            ffmpeg_bin,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-ss",
+            f"{start:.2f}",
+            "-i",
+            str(video_path),
+            "-t",
+            f"{clip_dur:.2f}",
+            "-an",
+            "-vf",
+            "scale='min(1280,iw)':-2",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "27",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            str(dest_mp4),
+        ]
+        proc2 = subprocess.run(cmd_no_audio, capture_output=True, text=True, timeout=120, check=False)
+        if proc2.returncode == 0 and dest_mp4.exists() and dest_mp4.stat().st_size > 20_000:
+            return dest_mp4
+    except Exception as exc:
+        logger.warning("Clip chopping failed for %s: %s", dest_mp4.name, exc)
+    dest_mp4.unlink(missing_ok=True)
+    return None
+
+
+def enforce_clips_storage_budget(clips_dir: Path, max_mb: int = 900) -> int:
+    """Prunes oldest chopped .mp4 clips if clips_dir exceeds max_mb (protects Pi 5 SD card)."""
+    if not clips_dir.exists() or max_mb <= 0:
+        return 0
+    files = sorted(
+        [p for p in clips_dir.glob("*.mp4") if p.is_file()],
+        key=lambda p: p.stat().st_mtime,
+    )
+    total_bytes = sum(p.stat().st_size for p in files)
+    limit_bytes = max_mb * 1024 * 1024
+    removed = 0
+    for p in files:
+        if total_bytes <= limit_bytes:
+            break
+        sz = p.stat().st_size
+        p.unlink(missing_ok=True)
+        total_bytes -= sz
+        removed += 1
+    return removed
+
+
 def save_webp_thumbnail(src_jpg: Path, dest_webp: Path, max_w: int = 960, quality: int = 82) -> Path:
     dest_webp.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(src_jpg) as im:
@@ -66,23 +181,16 @@ def save_webp_thumbnail(src_jpg: Path, dest_webp: Path, max_w: int = 960, qualit
 
 
 def crop_minimap_region(src_jpg: Path, dest_jpg: Path) -> Optional[Path]:
-    """
-    Crops Valorant's top-left in-game minimap region.
-    Handles standard 16:9 widescreen cleanly (and skips ultra-narrow vertical Shorts
-    where creators usually crop out the top-left minimap).
-    """
     with Image.open(src_jpg) as im:
         w, h = im.size
         if w < 240 or h < 180:
             return None
         aspect = w / float(h)
         if aspect >= 1.25:
-            # Standard 16:9 / 16:10 / 4:3 — minimap is strictly in the top-left corner
             x0, y0 = 0, 0
             x1 = int(w * 0.27)
             y1 = int(h * 0.44)
         else:
-            # Vertical video — top-left quadrant best effort
             x0, y0 = 0, 0
             x1 = int(w * 0.55)
             y1 = int(h * 0.30)
@@ -103,7 +211,6 @@ def extract_lineup_frames(
     frames_root: Path,
     work_dir: Path,
 ) -> ExtractedFrames:
-    """Extracts persistent .webp display shots plus temporary full/minimap JPEGs for CV & Gemini."""
     out = ExtractedFrames()
     clamp_max = max(0.0, float(duration_sec) - 0.3) if duration_sec > 1 else 1e6
 
@@ -144,10 +251,6 @@ def build_contact_sheets(
     cols: int = 4,
     rows: int = 4,
 ) -> List[Path]:
-    """
-    Fallback visual summary for Gemini if direct YouTube URI scanning fails:
-    generates timestamp-stamped JPEG contact sheets across the video.
-    """
     from PIL import ImageDraw
 
     total_slots = max_sheets * cols * rows

@@ -1,4 +1,4 @@
-// Shared API client, sanitization, YouTube clip helpers, and badge formatters for ValoLineup AI.
+// Shared API client, clip/frame URL resolution, XSS sanitization, and tactical badge helpers.
 
 (function () {
     const DEFAULT_API_BASE = "https://dull-1.tailed6f04.ts.net:8443";
@@ -38,7 +38,7 @@
             .replace(/'/g, "&#39;");
     };
 
-    window.resolveFrameUrl = function (path) {
+    window.resolveMediaUrl = function (path) {
         if (!path) return null;
         if (/^https?:\/\//i.test(path)) return path;
         return `${window.getApiBase()}${path.startsWith("/") ? "" : "/"}${path}`;
@@ -84,15 +84,15 @@
             origin: Array.isArray(raw.origin) ? [Number(raw.origin[0]), Number(raw.origin[1])] : [50, 60],
             clip_start_sec: Number(raw.clip_start_sec || 0),
             clip_end_sec: raw.clip_end_sec != null ? Number(raw.clip_end_sec) : null,
+            clip_url: window.resolveMediaUrl(raw.clip_url),
             frames: {
-                stand: window.resolveFrameUrl(frames.stand),
-                aim: window.resolveFrameUrl(frames.aim),
-                land: window.resolveFrameUrl(frames.land),
+                stand: window.resolveMediaUrl(frames.stand),
+                aim: window.resolveMediaUrl(frames.aim),
+                land: window.resolveMediaUrl(frames.land),
             },
         });
     }
 
-    /** Loads live lineups from the Pi 5 SQLite API, seamlessly falling back to static lineups.js. */
     window.loadAllLineups = async function (params = {}) {
         const staticList = Array.isArray(window.lineupsData)
             ? window.lineupsData.map(normalizeLineup)
@@ -102,12 +102,11 @@
         if (params.agent) qs.set("agent", params.agent);
         if (params.ability) qs.set("ability", params.ability);
         if (params.side) qs.set("side", params.side);
-        if (params.status) qs.set("status", params.status);
         qs.set("limit", String(params.limit || 1000));
 
         try {
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 7000);
+            const timer = setTimeout(() => controller.abort(), 7500);
             const data = await window.apiFetch(`/api/lineups?${qs.toString()}`, {
                 signal: controller.signal,
             });
@@ -115,11 +114,8 @@
             const live = Array.isArray(data.lineups) ? data.lineups.map(normalizeLineup) : [];
             const seen = new Set(live.map((x) => x.id));
             const merged = live.concat(staticList.filter((x) => !seen.has(x.id)));
-            window.liveApiOnline = true;
             return { lineups: merged, online: true, liveCount: live.length };
         } catch (err) {
-            console.warn("Live API unreachable, using static lineups.js fallback:", err.message);
-            window.liveApiOnline = false;
             return { lineups: staticList, online: false, liveCount: 0, error: err.message };
         }
     };
@@ -194,13 +190,12 @@
     window.renderChargeBars = function (charges) {
         if (charges === null || charges === undefined || charges === "") return "";
         const n = Math.max(0, Math.min(3, Number(charges)));
-        if (n === 0) return `<span class="meta-badge badge-charge" title="Tap / 0 Charge">TAP</span>`;
+        if (n === 0) return `<span class="meta-badge badge-charge">TAP</span>`;
         let bars = "";
         for (let i = 1; i <= 3; i++) {
             bars += `<span class="hud-bar ${i <= n ? "on" : ""}"></span>`;
         }
-        const label = n === 3 ? "FULL" : `${n} BAR`;
-        return `<span class="meta-badge badge-charge" title="${label} Charge">${bars}<span class="hud-lbl">${label}</span></span>`;
+        return `<span class="meta-badge badge-charge">${bars}<span>${n === 3 ? "FULL" : `${n}B`}</span></span>`;
     };
 
     window.renderBounceDiamonds = function (bounces) {
@@ -210,36 +205,14 @@
         for (let i = 1; i <= 2; i++) {
             icons += `<span class="hud-diamond ${i <= n ? "on" : ""}"></span>`;
         }
-        return `<span class="meta-badge badge-bounce" title="${n} Bounce(s)">${icons}<span class="hud-lbl">${n}B</span></span>`;
+        return `<span class="meta-badge badge-bounce">${icons}<span>${n}</span></span>`;
     };
 
-    window.renderPinMethodBadge = function (lineup) {
-        if (lineup.verified || lineup.pin_method === "manual") {
-            return `<span class="meta-badge badge-verified" title="Verified / manually adjusted pin">✓ VERIFIED</span>`;
+    window.renderFreshnessBadge = function (uploadDate) {
+        const ud = String(uploadDate || "");
+        if (ud.length >= 4 && /^\d{4}/.test(ud)) {
+            return `<span class="meta-badge badge-fresh">${ud.slice(0, 4)} Patch</span>`;
         }
-        if (lineup.pin_method === "cv_snapped") {
-            const sc = Math.round((Number(lineup.cv_score || 0)) * 100);
-            return `<span class="meta-badge badge-cv" title="Exact OpenCV minimap match (${sc}%)">◎ CV SNAPPED</span>`;
-        }
-        if (lineup.pin_method === "gemini_grid") {
-            return `<span class="meta-badge badge-ai" title="Localized by Gemini Vision on official callout grid">✦ AI GRID</span>`;
-        }
-        return `<span class="meta-badge badge-est" title="Estimated from official callout — drag in Edit Pins to fine-tune">≈ CALLOUT EST</span>`;
+        return "";
     };
-
-    window.ALL_MAPS = [
-        { slug: "ascent", name: "Ascent" },
-        { slug: "bind", name: "Bind" },
-        { slug: "breeze", name: "Breeze" },
-        { slug: "haven", name: "Haven" },
-        { slug: "icebox", name: "Icebox" },
-        { slug: "lotus", name: "Lotus" },
-        { slug: "pearl", name: "Pearl" },
-        { slug: "split", name: "Split" },
-        { slug: "sunset", name: "Sunset" },
-        { slug: "fracture", name: "Fracture" },
-        { slug: "abyss", name: "Abyss" },
-        { slug: "corrode", name: "Corrode" },
-        { slug: "summit", name: "Summit" },
-    ];
 })();

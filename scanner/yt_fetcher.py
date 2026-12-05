@@ -271,10 +271,10 @@ def download_video_for_frames(
     """
     out_tpl = str(tmp_dir / f"vid_{video_id}.%(ext)s")
     fmt = (
-        f"bestvideo[height<={max_height}][ext=mp4]/"
         f"best[height<={max_height}][ext=mp4]/"
-        f"bestvideo[height<={max_height}]/"
-        f"best[height<={max_height}]/best"
+        f"bestvideo[height<={max_height}][ext=mp4]+bestaudio[ext=m4a]/"
+        f"best[height<={max_height}]/"
+        f"bestvideo[height<={max_height}]/best"
     )
     proc = _run_ytdlp(
         yt_dlp_bin,

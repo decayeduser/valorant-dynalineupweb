@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 52" fill="none">
+  <defs>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF4655"/>
+      <stop offset="100%" stop-color="#FF7A59"/>
+    </linearGradient>
+    <linearGradient id="arcGrad" x1="10" y1="38" x2="40" y2="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#FF4655"/>
+    </linearGradient>
+  </defs>
+  <!-- Tactical Hexagon / Crosshair Emblem -->
+  <rect x="2" y="2" width="48" height="48" rx="11" fill="#131924" stroke="#263244" stroke-width="1.5"/>
+  <!-- Precision Reticle Ticks -->
+  <path d="M26 7V13M26 39V45M7 26H13M39 26H45" stroke="#3B4D66" stroke-width="2" stroke-linecap="round"/>
+  <!-- Curved Projectile Arc (Origin -> Target) -->
+  <path d="M13 37C16 20 26 14 37 14" stroke="url(#arcGrad)" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="3.5 2.5"/>
+  <!-- Origin Dot (Cyan) -->
+  <circle cx="13" cy="37" r="3.6" fill="#22D3EE" stroke="#0B0F17" stroke-width="1.5"/>
+  <!-- Target Diamond / Recon Ping (Valo Red) -->
+  <path d="M37 9.5L41.5 14L37 18.5L32.5 14Z" fill="url(#accentGrad)" stroke="#0B0F17" stroke-width="1.2"/>
+  <!-- Wordmark -->
+  <text x="62" y="27" fill="#F8FAFC" font-family="Oswald, Inter, system-ui, sans-serif" font-weight="700" font-size="22" letter-spacing="2.2">VALO<tspan fill="#FF4655">LINEUP</tspan></text>
+  <text x="63" y="42" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-weight="600" font-size="9.5" letter-spacing="2.6">TACTICAL UTILITY ATLAS</text>
+</svg>

@@ -7,6 +7,7 @@ scanner/data/lineups.db
 scanner/data/lineups.db-shm
 scanner/data/lineups.db-wal
 scanner/data/frames/
+scanner/data/clips/
 scanner/data/tmp/
 scanner/data/annotated_maps/
 

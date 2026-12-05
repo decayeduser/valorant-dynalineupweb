@@ -1,4 +1,4 @@
-"""Runtime configuration loaded from environment variables / scanner/.env."""
+"""Runtime configuration loaded from environment variables / .env."""
 
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ from dotenv import load_dotenv
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCANNER_DIR = Path(__file__).resolve().parent
 
-# Load .env from repo root or scanner/.env if present (never overwrite explicit env)
 for candidate in (REPO_ROOT / ".env", SCANNER_DIR / ".env"):
     if candidate.exists():
         load_dotenv(candidate, override=False)
@@ -45,10 +44,37 @@ class Settings:
     data_dir: Path = field(
         default_factory=lambda: Path(os.getenv("DATA_DIR", str(SCANNER_DIR / "data")))
     )
+
+    # Multi-provider free/cloud vision keys & models
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", "").strip())
     gemini_model: str = field(
         default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-flash-latest").strip()
     )
+    gemini_fallback_model: str = field(
+        default_factory=lambda: os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
+    )
+    openrouter_api_key: str = field(
+        default_factory=lambda: os.getenv("OPENROUTER_API_KEY", "").strip()
+    )
+    openrouter_model: str = field(
+        default_factory=lambda: os.getenv(
+            "OPENROUTER_MODEL", "google/gemma-3-27b-it:free"
+        ).strip()
+    )
+    groq_api_key: str = field(default_factory=lambda: os.getenv("GROQ_API_KEY", "").strip())
+    groq_model: str = field(
+        default_factory=lambda: os.getenv(
+            "GROQ_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct"
+        ).strip()
+    )
+    ai_provider_order: List[str] = field(
+        default_factory=lambda: [
+            p.strip().lower()
+            for p in os.getenv("AI_PROVIDER_ORDER", "gemini,openrouter,groq").split(",")
+            if p.strip()
+        ]
+    )
+
     admin_token: str = field(default_factory=lambda: os.getenv("ADMIN_TOKEN", "").strip())
     cors_origins: List[str] = field(
         default_factory=lambda: [
@@ -65,19 +91,39 @@ class Settings:
     )
     bind_host: str = field(default_factory=lambda: os.getenv("BIND_HOST", "127.0.0.1"))
     bind_port: int = field(default_factory=lambda: int(os.getenv("BIND_PORT", "8091")))
+
+    # Pipeline limits & quality guards
     max_video_duration_sec: int = field(
         default_factory=lambda: int(os.getenv("MAX_VIDEO_DURATION_SEC", "1500"))
     )
     max_download_mb: int = field(default_factory=lambda: int(os.getenv("MAX_DOWNLOAD_MB", "320")))
     min_lineup_confidence: float = field(
-        default_factory=lambda: float(os.getenv("MIN_LINEUP_CONFIDENCE", "0.45"))
+        default_factory=lambda: float(os.getenv("MIN_LINEUP_CONFIDENCE", "0.50"))
     )
     cv_snap_min_score: float = field(
         default_factory=lambda: float(os.getenv("CV_SNAP_MIN_SCORE", "0.34"))
     )
+    dedup_origin_radius_pct: float = field(
+        default_factory=lambda: float(os.getenv("DEDUP_ORIGIN_RADIUS_PCT", "6.5"))
+    )
+    dedup_target_radius_pct: float = field(
+        default_factory=lambda: float(os.getenv("DEDUP_TARGET_RADIUS_PCT", "6.5"))
+    )
+    enforce_rework_freshness: bool = field(
+        default_factory=lambda: _env_bool("ENFORCE_REWORK_FRESHNESS", True)
+    )
     enable_cv_minimap: bool = field(default_factory=lambda: _env_bool("ENABLE_CV_MINIMAP", True))
     enable_gemini_pass2_pin: bool = field(
         default_factory=lambda: _env_bool("ENABLE_GEMINI_PASS2_PIN", True)
+    )
+    enable_clip_chopping: bool = field(
+        default_factory=lambda: _env_bool("ENABLE_CLIP_CHOPPING", True)
+    )
+    max_clip_duration_sec: float = field(
+        default_factory=lambda: float(os.getenv("MAX_CLIP_DURATION_SEC", "24.0"))
+    )
+    max_clips_storage_mb: int = field(
+        default_factory=lambda: int(os.getenv("MAX_CLIPS_STORAGE_MB", "900"))
     )
     yt_dlp_bin: str = field(default_factory=_default_yt_dlp)
     ffmpeg_bin: str = field(default_factory=lambda: os.getenv("FFMPEG_BIN", "ffmpeg"))
@@ -91,6 +137,10 @@ class Settings:
         return self.data_dir / "frames"
 
     @property
+    def clips_dir(self) -> Path:
+        return self.data_dir / "clips"
+
+    @property
     def tmp_dir(self) -> Path:
         return self.data_dir / "tmp"
 
@@ -102,9 +152,21 @@ class Settings:
     def annotated_maps_dir(self) -> Path:
         return self.data_dir / "annotated_maps"
 
+    def configured_providers(self) -> List[str]:
+        avail = []
+        for p in self.ai_provider_order:
+            if p == "gemini" and self.gemini_api_key:
+                avail.append("gemini")
+            elif p == "openrouter" and self.openrouter_api_key:
+                avail.append("openrouter")
+            elif p == "groq" and self.groq_api_key:
+                avail.append("groq")
+        return avail
+
     def ensure_dirs(self) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.frames_dir.mkdir(parents=True, exist_ok=True)
+        self.clips_dir.mkdir(parents=True, exist_ok=True)
         self.tmp_dir.mkdir(parents=True, exist_ok=True)
         self.annotated_maps_dir.mkdir(parents=True, exist_ok=True)
 
@@ -146,8 +208,6 @@ VALID_AGENTS = (
     "sage",
     "phoenix",
     "breach",
-    "miks",
-    "veto",
 )
 
 VALID_ABILITIES = (
@@ -169,15 +229,15 @@ VALID_ABILITIES = (
 )
 
 DEFAULT_DISCOVER_QUERIES = [
-    "valorant sova ascent recon lineups",
-    "valorant sova haven recon lineups",
-    "valorant sova bind recon lineups",
-    "valorant sova icebox sova lineups",
-    "valorant sova breeze recon dart lineups",
-    "valorant sova lotus sova lineups",
-    "valorant sova sunset recon lineups",
-    "valorant sova abyss sova lineups",
-    "valorant sova pearl recon lineups",
-    "valorant sova shock dart lineups",
-    "valorant sova corrode lineups",
+    "valorant sova ascent recon lineups 2025 2026",
+    "valorant sova haven recon lineups 2025 2026",
+    "valorant sova bind recon lineups 2025 2026",
+    "valorant sova icebox recon lineups 2025 2026",
+    "valorant sova breeze recon lineups 2025 2026",
+    "valorant sova lotus recon lineups 2025 2026",
+    "valorant sova sunset recon lineups 2025 2026",
+    "valorant sova abyss recon lineups 2025 2026",
+    "valorant sova pearl recon lineups 2025 2026",
+    "valorant sova corrode recon lineups 2025 2026",
+    "valorant sova double shock dart lineups 2025 2026",
 ]

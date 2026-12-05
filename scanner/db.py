@@ -1,15 +1,16 @@
-"""SQLite persistence layer (WAL mode) for videos, lineups, scan jobs, and settings."""
+"""SQLite persistence layer (WAL mode) with safe migrations, cross-video deduplication, clips, and feed cache."""
 
 from __future__ import annotations
 
 import json
+import math
 import secrets
 import shutil
 import sqlite3
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .config import DEFAULT_DISCOVER_QUERIES
 
@@ -66,6 +67,10 @@ CREATE TABLE IF NOT EXISTS lineups (
     has_stand_frame INTEGER NOT NULL DEFAULT 0,
     has_aim_frame INTEGER NOT NULL DEFAULT 0,
     has_land_frame INTEGER NOT NULL DEFAULT 0,
+    has_clip INTEGER NOT NULL DEFAULT 0,
+    video_upload_date TEXT NOT NULL DEFAULT '',
+    ai_provider TEXT NOT NULL DEFAULT 'gemini',
+    alt_sources_json TEXT NOT NULL DEFAULT '[]',
     confidence REAL NOT NULL DEFAULT 0.7,
     pin_method TEXT NOT NULL DEFAULT 'gemini_grid',
     cv_score REAL NOT NULL DEFAULT 0.0,
@@ -107,7 +112,20 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value_json TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS feed_cache (
+    key TEXT PRIMARY KEY,
+    value_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
+
+MIGRATION_COLUMNS = [
+    ("lineups", "has_clip", "INTEGER NOT NULL DEFAULT 0"),
+    ("lineups", "video_upload_date", "TEXT NOT NULL DEFAULT ''"),
+    ("lineups", "ai_provider", "TEXT NOT NULL DEFAULT 'gemini'"),
+    ("lineups", "alt_sources_json", "TEXT NOT NULL DEFAULT '[]'"),
+]
 
 DEFAULT_SETTINGS: Dict[str, Any] = {
     "auto_scan_enabled": False,
@@ -117,13 +135,56 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
     "auto_scan_queries": DEFAULT_DISCOVER_QUERIES,
     "auto_scan_last_run": None,
     "auto_scan_query_index": 0,
+    "enforce_rework_freshness": True,
+    "enable_clip_chopping": True,
 }
 
 
+def compute_lineup_quality_score(item: Dict[str, Any]) -> float:
+    """
+    Comparable quality score used during cross-video deduplication:
+    prefers manually verified > newer upload year > chopped clip > CV-snapped pin > higher confidence.
+    """
+    score = 0.0
+    if item.get("verified"):
+        score += 5.0
+    pin = str(item.get("pin_method") or "")
+    if pin == "manual":
+        score += 3.0
+    elif pin == "cv_snapped":
+        score += 2.2 + float(item.get("cv_score") or 0.0)
+    elif pin == "gemini_grid":
+        score += 1.4
+    if item.get("has_clip") or item.get("clip_url"):
+        score += 1.2
+    if item.get("has_aim_frame") or (item.get("frames") or {}).get("aim"):
+        score += 0.6
+    score += float(item.get("confidence") or 0.5) * 1.5
+
+    # Reward more recent videos (YYYYMMDD) so 2025/2026 lineups replace older 2023/2024 versions
+    ud = str(item.get("video_upload_date") or "").strip()
+    if len(ud) >= 4 and ud[:4].isdigit():
+        yr = int(ud[:4])
+        score += max(0.0, min(2.5, (yr - 2022) * 0.55))
+    return round(score, 4)
+
+
+def _ability_group(ab: str) -> str:
+    s = (ab or "").lower()
+    if "shock" in s:
+        return "shock"
+    return s
+
+
+def _norm_callout(text: str) -> str:
+    return " ".join((text or "").lower().replace("-", " ").split())
+
+
 class Database:
-    def __init__(self, db_path: Path, frames_dir: Path) -> None:
+    def __init__(self, db_path: Path, frames_dir: Path, clips_dir: Optional[Path] = None) -> None:
         self.db_path = db_path
         self.frames_dir = frames_dir
+        self.clips_dir = clips_dir or (db_path.parent / "clips")
         self._lock = threading.RLock()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.init_schema()
@@ -139,6 +200,10 @@ class Database:
     def init_schema(self) -> None:
         with self._lock, self._connect() as conn:
             conn.executescript(SCHEMA_SQL)
+            for table, col, ddl in MIGRATION_COLUMNS:
+                cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+                if col not in cols:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
             for key, val in DEFAULT_SETTINGS.items():
                 conn.execute(
                     "INSERT OR IGNORE INTO settings(key, value_json) VALUES (?, ?)",
@@ -147,7 +212,7 @@ class Database:
             conn.commit()
 
     def recover_interrupted_jobs(self) -> int:
-        """Marks any leftover 'running' jobs as failed (call ONLY on worker startup)."""
+        """Marks leftover 'running' jobs as failed (call ONLY once on FastAPI worker startup)."""
         with self._lock, self._connect() as conn:
             cur = conn.execute(
                 "UPDATE jobs SET status='failed', stage='Interrupted by restart', "
@@ -157,6 +222,33 @@ class Database:
             )
             conn.commit()
             return cur.rowcount
+
+    # ── Feed Cache (Dynamic News & Curated Videos) ────────────────────────────
+
+    def get_cache(self, key: str, max_age_sec: int = 10800) -> Optional[Any]:
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                "SELECT value_json, updated_at FROM feed_cache WHERE key=?", (key,)
+            ).fetchone()
+            if not row:
+                return None
+            try:
+                ts = datetime.fromisoformat(row["updated_at"].replace("Z", "+00:00"))
+                age = (datetime.now(timezone.utc) - ts).total_seconds()
+                if age <= max_age_sec:
+                    return json.loads(row["value_json"])
+            except Exception:
+                return None
+        return None
+
+    def set_cache(self, key: str, value: Any) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "INSERT INTO feed_cache(key, value_json, updated_at) VALUES (?, ?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json, updated_at=excluded.updated_at",
+                (key, json.dumps(value), utc_now_iso()),
+            )
+            conn.commit()
 
     # ── Settings ──────────────────────────────────────────────────────────────
 
@@ -190,7 +282,7 @@ class Database:
             return False
         with self._lock, self._connect() as conn:
             row = conn.execute(
-                "SELECT status FROM videos WHERE video_id=? AND status IN ('scanned', 'no_lineups')",
+                "SELECT status FROM videos WHERE video_id=? AND status IN ('scanned', 'no_lineups', 'outdated')",
                 (video_id,),
             ).fetchone()
             return row is not None
@@ -258,6 +350,7 @@ class Database:
                 ).fetchall()
                 for lr in lrows:
                     shutil.rmtree(self.frames_dir / lr["id"], ignore_errors=True)
+                    (self.clips_dir / f"{lr['id']}.mp4").unlink(missing_ok=True)
                 cur = conn.execute("DELETE FROM lineups WHERE video_id=?", (video_id,))
                 deleted_lineups = cur.rowcount
             conn.execute("DELETE FROM videos WHERE video_id=?", (video_id,))
@@ -266,14 +359,20 @@ class Database:
 
     # ── Lineups ───────────────────────────────────────────────────────────────
 
-    @staticmethod
-    def _row_to_lineup(r: sqlite3.Row) -> Dict[str, Any]:
+    def _row_to_lineup(self, r: sqlite3.Row) -> Dict[str, Any]:
         lid = r["id"]
         frames: Dict[str, Optional[str]] = {
             "stand": f"/frames/{lid}/stand.webp" if r["has_stand_frame"] else None,
             "aim": f"/frames/{lid}/aim.webp" if r["has_aim_frame"] else None,
             "land": f"/frames/{lid}/land.webp" if r["has_land_frame"] else None,
         }
+        has_clip = bool(r["has_clip"]) and (self.clips_dir / f"{lid}.mp4").exists()
+        alt_sources = []
+        try:
+            alt_sources = json.loads(r["alt_sources_json"] or "[]")
+        except Exception:
+            alt_sources = []
+
         return {
             "id": lid,
             "video_id": r["video_id"],
@@ -293,12 +392,17 @@ class Database:
             "desc": r["desc"],
             "vid": r["vid"],
             "channel": r["channel"],
+            "video_upload_date": r["video_upload_date"] or "",
             "clip_start_sec": round(float(r["clip_start_sec"]), 1),
             "clip_end_sec": round(float(r["clip_end_sec"]), 1) if r["clip_end_sec"] is not None else None,
             "stand_sec": round(float(r["stand_sec"]), 1),
             "aim_sec": round(float(r["aim_sec"]), 1),
             "land_sec": round(float(r["land_sec"]), 1),
             "frames": frames,
+            "clip_url": f"/clips/{lid}.mp4" if has_clip else None,
+            "has_clip": has_clip,
+            "ai_provider": r["ai_provider"] or "gemini",
+            "alt_sources": alt_sources,
             "confidence": round(float(r["confidence"]), 3),
             "pin_method": r["pin_method"],
             "cv_score": round(float(r["cv_score"]), 3),
@@ -319,9 +423,78 @@ class Database:
             ).fetchone()
             return str(row["id"]) if row else None
 
+    def find_cross_video_duplicate(
+        self,
+        *,
+        map_slug: str,
+        agent: str,
+        ability: str,
+        origin_xy: Tuple[float, float],
+        target_xy: Tuple[float, float],
+        origin_callout: str = "",
+        target_callout: str = "",
+        origin_radius: float = 6.5,
+        target_radius: float = 6.5,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Compares a candidate lineup against ALL published lineups on the same (map, agent, ability)
+        across different YouTube videos using spatial proximity + callout matching.
+        """
+        ab_grp = _ability_group(ability)
+        oc_norm = _norm_callout(origin_callout)
+        tc_norm = _norm_callout(target_callout)
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM lineups WHERE map=? AND agent=? AND status='published'",
+                (map_slug.lower(), agent.lower()),
+            ).fetchall()
+
+        best_match: Optional[Dict[str, Any]] = None
+        best_dist = 1e9
+        for r in rows:
+            if _ability_group(r["ability"]) != ab_grp:
+                continue
+            d_orig = math.hypot(float(r["origin_x"]) - origin_xy[0], float(r["origin_y"]) - origin_xy[1])
+            d_targ = math.hypot(float(r["target_x"]) - target_xy[0], float(r["target_y"]) - target_xy[1])
+
+            spatial_hit = d_orig <= origin_radius and d_targ <= target_radius
+            same_callouts = (
+                bool(oc_norm)
+                and bool(tc_norm)
+                and _norm_callout(r["origin_callout"]) == oc_norm
+                and _norm_callout(r["target_callout"]) == tc_norm
+                and d_orig <= origin_radius * 1.65
+                and d_targ <= target_radius * 1.65
+            )
+            if spatial_hit or same_callouts:
+                total_d = d_orig + d_targ
+                if total_d < best_dist:
+                    best_dist = total_d
+                    best_match = self._row_to_lineup(r)
+        return best_match
+
+    def append_alt_source(self, lineup_id: str, source_entry: Dict[str, Any]) -> None:
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT alt_sources_json FROM lineups WHERE id=?", (lineup_id,)).fetchone()
+            if not row:
+                return
+            try:
+                cur = json.loads(row["alt_sources_json"] or "[]")
+            except Exception:
+                cur = []
+            vid = source_entry.get("video_id")
+            if vid and not any(x.get("video_id") == vid for x in cur):
+                cur.append(source_entry)
+                conn.execute(
+                    "UPDATE lineups SET alt_sources_json=?, updated_at=? WHERE id=?",
+                    (json.dumps(cur[-8:]), utc_now_iso(), lineup_id),
+                )
+                conn.commit()
+
     def upsert_lineup(self, data: Dict[str, Any]) -> Dict[str, Any]:
         now = utc_now_iso()
         lid = data["id"]
+        alt_json = json.dumps(data.get("alt_sources") or [])
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
@@ -330,7 +503,8 @@ class Database:
                     target_x, target_y, origin_x, origin_y, origin_callout, target_callout,
                     charges, bounces, throw_type, desc, vid, channel,
                     clip_start_sec, clip_end_sec, stand_sec, aim_sec, land_sec,
-                    has_stand_frame, has_aim_frame, has_land_frame,
+                    has_stand_frame, has_aim_frame, has_land_frame, has_clip,
+                    video_upload_date, ai_provider, alt_sources_json,
                     confidence, pin_method, cv_score, pin_reasoning,
                     verified, status, created_at, updated_at
                 ) VALUES (
@@ -338,11 +512,13 @@ class Database:
                     ?, ?, ?, ?, ?, ?,
                     ?, ?, ?, ?, ?, ?,
                     ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?,
                     ?, ?, ?,
                     ?, ?, ?, ?,
                     ?, ?, ?, ?
                 )
                 ON CONFLICT(id) DO UPDATE SET
+                    video_id=excluded.video_id,
                     title=excluded.title,
                     agent=excluded.agent,
                     map=excluded.map,
@@ -369,6 +545,10 @@ class Database:
                     has_stand_frame=excluded.has_stand_frame,
                     has_aim_frame=excluded.has_aim_frame,
                     has_land_frame=excluded.has_land_frame,
+                    has_clip=excluded.has_clip,
+                    video_upload_date=excluded.video_upload_date,
+                    ai_provider=excluded.ai_provider,
+                    alt_sources_json=excluded.alt_sources_json,
                     confidence=excluded.confidence,
                     pin_method=excluded.pin_method,
                     cv_score=excluded.cv_score,
@@ -406,6 +586,10 @@ class Database:
                     int(bool(data.get("has_stand_frame"))),
                     int(bool(data.get("has_aim_frame"))),
                     int(bool(data.get("has_land_frame"))),
+                    int(bool(data.get("has_clip"))),
+                    data.get("video_upload_date", ""),
+                    data.get("ai_provider", "gemini"),
+                    alt_json,
                     float(data.get("confidence", 0.7)),
                     data.get("pin_method", "gemini_grid"),
                     float(data.get("cv_score", 0.0)),
@@ -462,7 +646,7 @@ class Database:
             params.extend([like] * 7)
 
         where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
-        sql = f"SELECT * FROM lineups {where} ORDER BY created_at DESC LIMIT ?"
+        sql = f"SELECT * FROM lineups {where} ORDER BY updated_at DESC LIMIT ?"
         params.append(max(1, min(limit, 2000)))
         with self._lock, self._connect() as conn:
             rows = conn.execute(sql, params).fetchall()
@@ -495,19 +679,20 @@ class Database:
         if "map" in patch and patch["map"]:
             sets.append("image = ?")
             params.append(f"map_backgrounds/{patch['map'].lower()}.jpg")
+        pin_changed = False
         if "target" in patch and patch["target"] is not None:
             sets.append("target_x = ?")
             sets.append("target_y = ?")
-            params.extend([max(0.0, min(100.0, float(patch["target"][0]))), max(0.0, min(100.0, float(patch["target"][1])))])
-            sets.append("pin_method = ?")
-            params.append("manual")
+            params.extend([max(1.0, min(99.0, float(patch["target"][0]))), max(1.0, min(99.0, float(patch["target"][1])))])
+            pin_changed = True
         if "origin" in patch and patch["origin"] is not None:
             sets.append("origin_x = ?")
             sets.append("origin_y = ?")
-            params.extend([max(0.0, min(100.0, float(patch["origin"][0]))), max(0.0, min(100.0, float(patch["origin"][1])))])
-            if "pin_method = ?" not in sets:
-                sets.append("pin_method = ?")
-                params.append("manual")
+            params.extend([max(1.0, min(99.0, float(patch["origin"][0]))), max(1.0, min(99.0, float(patch["origin"][1])))])
+            pin_changed = True
+        if pin_changed:
+            sets.append("pin_method = ?")
+            params.append("manual")
         if "verified" in patch and patch["verified"] is not None:
             sets.append("verified = ?")
             params.append(int(bool(patch["verified"])))
@@ -530,6 +715,7 @@ class Database:
             conn.commit()
             if cur.rowcount > 0:
                 shutil.rmtree(self.frames_dir / lineup_id, ignore_errors=True)
+                (self.clips_dir / f"{lineup_id}.mp4").unlink(missing_ok=True)
                 return True
             return False
 
@@ -543,6 +729,9 @@ class Database:
             )
             cv_snapped = int(
                 conn.execute("SELECT COUNT(*) FROM lineups WHERE status='published' AND pin_method='cv_snapped'").fetchone()[0]
+            )
+            clipped_count = int(
+                conn.execute("SELECT COUNT(*) FROM lineups WHERE status='published' AND has_clip=1").fetchone()[0]
             )
             total_videos = int(conn.execute("SELECT COUNT(*) FROM videos").fetchone()[0])
             active_jobs = int(
@@ -564,6 +753,7 @@ class Database:
                 "total_lineups": total_lineups,
                 "verified_lineups": verified_count,
                 "cv_snapped_lineups": cv_snapped,
+                "clipped_lineups": clipped_count,
                 "total_videos": total_videos,
                 "active_jobs": active_jobs,
                 "by_map": by_map,
@@ -580,6 +770,8 @@ class Database:
                     k: (f"{base}{v}" if v and v.startswith("/") else v)
                     for k, v in frames.items()
                 }
+                if item.get("clip_url") and item["clip_url"].startswith("/"):
+                    item["clip_url"] = f"{base}{item['clip_url']}"
         header = (
             "// Auto-generated snapshot from ValoLineup AI Scanner\n"
             f"// Exported at {utc_now_iso()} ({len(items)} lineups)\n\n"

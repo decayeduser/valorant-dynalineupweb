@@ -1,12 +1,10 @@
-"""Pydantic models for Gemini structured output and FastAPI endpoints."""
+"""Pydantic models for multi-provider structured AI output and FastAPI endpoints."""
 
 from __future__ import annotations
 
 from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
-
-# ── Gemini Pass 1: Video Lineup Extraction Schema ─────────────────────────────
 
 class ExtractedLineup(BaseModel):
     title: str = Field(
@@ -20,7 +18,7 @@ class ExtractedLineup(BaseModel):
     )
     agent: str = Field(
         default="sova",
-        description="Lowercase Valorant agent slug (e.g. 'sova', 'viper', 'brimstone', 'fade', 'kayo', 'killjoy', 'cypher', 'deadlock', 'vyse').",
+        description="Lowercase Valorant agent slug (e.g. 'sova', 'viper', 'brimstone', 'fade', 'kayo', 'killjoy', 'gekko', 'cypher', 'deadlock', 'vyse', 'tejo').",
     )
     ability: Literal[
         "recon_bolt",
@@ -52,12 +50,12 @@ class ExtractedLineup(BaseModel):
         default=None,
         ge=0,
         le=2,
-        description="Number of bounces shown on HUD or spoken (0, 1, or 2). Null if not applicable/unclear.",
+        description="Number of bounces shown on HUD or spoken (0, 1, or 2). Null if unclear.",
     )
     throw_type: Literal[
         "standing", "jump", "running", "walking", "crouch", "double_tap"
     ] = Field(default="standing", description="Player movement/release technique.")
-    clip_start_sec: float = Field(ge=0.0, description="Timestamp in seconds where this lineup starts.")
+    clip_start_sec: float = Field(ge=0.0, description="Exact start second of this lineup segment.")
     stand_sec: float = Field(
         ge=0.0,
         description="Best timestamp (seconds) clearly showing the standing corner/spot and minimap.",
@@ -71,42 +69,19 @@ class ExtractedLineup(BaseModel):
         ge=0.0,
         description="Best timestamp (seconds) showing where the projectile lands/scans (or minimap icon).",
     )
-    clip_end_sec: float = Field(ge=0.0, description="Timestamp in seconds where this lineup ends.")
+    clip_end_sec: float = Field(ge=0.0, description="Exact end second of this lineup segment.")
     origin_callout: str = Field(
         description="Specific official callout where the player stands to shoot, e.g. 'A Lobby', 'B Main', 'Mid Top'."
     )
     target_callout: str = Field(
-        description="Specific official callout where the projectile lands, e.g. 'A Site Generator', 'B Site Back Wall', 'A Default'."
+        description="Specific official callout where the projectile lands, e.g. 'A Site Generator', 'B Site Back Wall'."
     )
-    origin_hint_x: Optional[float] = Field(
-        default=None,
-        ge=0.0,
-        le=100.0,
-        description="Rough X percent (0-100) on Riot's unrotated displayIcon minimap if known.",
-    )
-    origin_hint_y: Optional[float] = Field(
-        default=None,
-        ge=0.0,
-        le=100.0,
-        description="Rough Y percent (0-100) on Riot's unrotated displayIcon minimap if known.",
-    )
-    target_hint_x: Optional[float] = Field(
-        default=None,
-        ge=0.0,
-        le=100.0,
-        description="Rough X percent (0-100) on Riot's unrotated displayIcon minimap if known.",
-    )
-    target_hint_y: Optional[float] = Field(
-        default=None,
-        ge=0.0,
-        le=100.0,
-        description="Rough Y percent (0-100) on Riot's unrotated displayIcon minimap if known.",
-    )
+    origin_hint_x: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    origin_hint_y: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    target_hint_x: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    target_hint_y: Optional[float] = Field(default=None, ge=0.0, le=100.0)
     desc: str = Field(
-        description=(
-            "Concise actionable instructions (1-3 sentences): standing landmark, exact crosshair/HUD "
-            "alignment cue, and charge/bounce/throw release."
-        )
+        description="Concise actionable instructions (1-3 sentences): standing landmark, exact crosshair/HUD cue, charge/bounce/throw."
     )
     confidence: float = Field(
         ge=0.0,
@@ -119,43 +94,36 @@ class VideoScanResult(BaseModel):
     is_valorant_lineup_video: bool = Field(
         description="True if the video contains at least one reproducible Valorant utility lineup."
     )
-    primary_map: str = Field(
-        default="unknown",
-        description="Primary map slug if the whole video covers one map, or 'mixed' / 'unknown'.",
-    )
-    primary_agent: str = Field(default="sova", description="Primary agent featured.")
-    summary: str = Field(default="", description="Brief 1-sentence summary of the video.")
+    primary_map: str = Field(default="unknown")
+    primary_agent: str = Field(default="sova")
+    summary: str = Field(default="")
     lineups: List[ExtractedLineup] = Field(default_factory=list)
 
 
-# ── Gemini Pass 2: Annotated Map Pin Localization Schema ──────────────────────
-
 class PinCalibrationResult(BaseModel):
-    origin_x: float = Field(ge=0.0, le=100.0, description="Exact standing X coordinate (0-100) on the gridded reference map.")
-    origin_y: float = Field(ge=0.0, le=100.0, description="Exact standing Y coordinate (0-100) on the gridded reference map.")
-    target_x: float = Field(ge=0.0, le=100.0, description="Exact landing X coordinate (0-100) on the gridded reference map.")
-    target_y: float = Field(ge=0.0, le=100.0, description="Exact landing Y coordinate (0-100) on the gridded reference map.")
-    origin_confidence: float = Field(ge=0.0, le=1.0, description="Confidence of standing coordinate.")
-    target_confidence: float = Field(ge=0.0, le=1.0, description="Confidence of landing coordinate.")
-    minimap_visible: bool = Field(default=False, description="Whether the in-game minimap was unblurred and readable.")
-    detected_charges: Optional[int] = Field(default=None, ge=0, le=3, description="Charges visually confirmed from aim frame HUD if visible.")
-    detected_bounces: Optional[int] = Field(default=None, ge=0, le=2, description="Bounces visually confirmed from aim frame HUD if visible.")
-    reasoning: str = Field(default="", description="Short 1-sentence justification referencing grid coords and callouts.")
+    origin_x: float = Field(ge=0.0, le=100.0)
+    origin_y: float = Field(ge=0.0, le=100.0)
+    target_x: float = Field(ge=0.0, le=100.0)
+    target_y: float = Field(ge=0.0, le=100.0)
+    origin_confidence: float = Field(ge=0.0, le=1.0)
+    target_confidence: float = Field(ge=0.0, le=1.0)
+    minimap_visible: bool = Field(default=False)
+    detected_charges: Optional[int] = Field(default=None, ge=0, le=3)
+    detected_bounces: Optional[int] = Field(default=None, ge=0, le=2)
+    reasoning: str = Field(default="")
 
-
-# ── FastAPI Request / Response Models ─────────────────────────────────────────
 
 class ScanUrlRequest(BaseModel):
-    url: str = Field(min_length=8, description="YouTube video, Shorts, or playlist URL.")
-    agent_focus: str = Field(default="sova", description="Target agent ('sova' or 'auto' for any).")
-    map_hint: Optional[str] = Field(default=None, description="Optional map slug hint.")
-    force: bool = Field(default=False, description="Re-scan even if video_id was already scanned.")
+    url: str = Field(min_length=8)
+    agent_focus: str = Field(default="sova")
+    map_hint: Optional[str] = Field(default=None)
+    force: bool = Field(default=False)
     max_playlist_items: int = Field(default=5, ge=1, le=20)
 
 
 class DiscoverRequest(BaseModel):
-    query: str = Field(default="valorant sova ascent recon lineups", min_length=3, max_length=160)
-    count: int = Field(default=3, ge=1, le=10, description="Number of new videos to queue.")
+    query: str = Field(default="valorant sova ascent recon lineups 2025 2026", min_length=3, max_length=160)
+    count: int = Field(default=3, ge=1, le=10)
     agent_focus: str = Field(default="sova")
     map_hint: Optional[str] = Field(default=None)
 
@@ -206,5 +174,13 @@ class SettingsUpdateRequest(BaseModel):
     auto_scan_videos_per_run: Optional[int] = Field(default=None, ge=1, le=8)
     auto_scan_agent: Optional[str] = None
     auto_scan_queries: Optional[List[str]] = None
-    gemini_api_key: Optional[str] = Field(default=None, description="Write-only Gemini API key.")
+    gemini_api_key: Optional[str] = None
     gemini_model: Optional[str] = None
+    gemini_fallback_model: Optional[str] = None
+    openrouter_api_key: Optional[str] = None
+    openrouter_model: Optional[str] = None
+    groq_api_key: Optional[str] = None
+    groq_model: Optional[str] = None
+    ai_provider_order: Optional[List[str]] = None
+    enforce_rework_freshness: Optional[bool] = None
+    enable_clip_chopping: Optional[bool] = None

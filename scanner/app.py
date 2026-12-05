@@ -1,4 +1,4 @@
-"""FastAPI backend, background scan queue worker, and optional auto-discovery scheduler."""
+"""FastAPI backend: live lineups, chopped clips, dynamic news, non-Shorts videos, and admin AI scanner."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import DEFAULT_DISCOVER_QUERIES, Settings, VALID_AGENTS
 from .db import Database, utc_now_iso
+from .feeds import fetch_curated_videos, fetch_dynamic_news
 from .minimap_localizer import HAS_CV2, MapRegistry
 from .models import (
     CreateManualLineupRequest,
@@ -43,14 +44,14 @@ logger = logging.getLogger("valolineup.api")
 def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
     settings = custom_settings or Settings()
     settings.ensure_dirs()
-    db = Database(settings.db_path, settings.frames_dir)
+    db = Database(settings.db_path, settings.frames_dir, settings.clips_dir)
     registry = MapRegistry(settings.maps_dir, settings.maps_meta_path, settings.annotated_maps_dir)
 
     stop_event = asyncio.Event()
     wake_event = asyncio.Event()
 
     async def worker_loop() -> None:
-        logger.info("Background scan worker started (opencv=%s).", HAS_CV2)
+        logger.info("Background scan worker started (opencv=%s, providers=%s).", HAS_CV2, settings.configured_providers())
         while not stop_event.is_set():
             job = db.claim_next_queued_job()
             if job is None:
@@ -78,7 +79,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
                     on_progress=on_progress,
                 )
                 status = "skipped" if summary.skipped else "completed"
-                stage = summary.note if summary.skipped else f"Published {summary.lineups_added} lineup(s)"
+                stage = summary.note if summary.skipped else (summary.note or f"Published {summary.lineups_added} lineup(s)")
                 db.update_job(
                     jid,
                     status=status,
@@ -88,7 +89,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
                     video_title=summary.video_title,
                     lineups_added=summary.lineups_added,
                     lineup_ids=summary.lineup_ids,
-                    log_msg=f"Done ({status}): {summary.lineups_added} added. {summary.note[:140]}",
+                    log_msg=f"Done ({status}): {summary.note[:180]}",
                     finished=True,
                 )
             except Exception as exc:
@@ -103,7 +104,6 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
                 )
 
     async def scheduler_loop() -> None:
-        """Optional low-overhead auto-discovery loop (disabled by default until enabled in UI)."""
         while not stop_event.is_set():
             try:
                 await asyncio.wait_for(stop_event.wait(), timeout=120.0)
@@ -111,7 +111,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
             except asyncio.TimeoutError:
                 pass
 
-            if not settings.gemini_api_key:
+            if not settings.configured_providers():
                 continue
             cfg = db.get_settings()
             if not cfg.get("auto_scan_enabled"):
@@ -134,7 +134,6 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
             query = queries[q_idx]
             count = max(1, min(8, int(cfg.get("auto_scan_videos_per_run", 2))))
             agent = str(cfg.get("auto_scan_agent", "sova"))
-            logger.info("Scheduled auto-discover running query='%s' (count=%d)", query, count)
             try:
                 cands = await asyncio.to_thread(
                     discover_videos,
@@ -176,8 +175,8 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
             await asyncio.gather(w_task, s_task, return_exceptions=True)
 
     app = FastAPI(
-        title="ValoLineup AI Scanner API",
-        version="2.0.0",
+        title="ValoLineup AI API",
+        version="3.0.0",
         lifespan=lifespan,
     )
 
@@ -189,15 +188,13 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         allow_headers=["Content-Type", "X-Admin-Token"],
     )
 
-    # Serve captured Stand / Aim / Land .webp keyframe thumbnails
+    # Static media mounts: keyframe WebPs + chopped looping MP4 clips
     app.mount("/frames", StaticFiles(directory=str(settings.frames_dir)), name="frames")
+    app.mount("/clips", StaticFiles(directory=str(settings.clips_dir)), name="clips")
 
     def require_admin(x_admin_token: Optional[str] = Header(default=None)) -> None:
         if not settings.admin_token:
-            raise HTTPException(
-                status_code=503,
-                detail="ADMIN_TOKEN is not configured on the server.",
-            )
+            raise HTTPException(status_code=503, detail="ADMIN_TOKEN is not configured on the server.")
         if not x_admin_token or not hmac.compare_digest(x_admin_token.strip(), settings.admin_token):
             raise HTTPException(status_code=401, detail="Invalid or missing X-Admin-Token.")
 
@@ -208,25 +205,14 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         return {
             "status": "ok",
             "service": "valolineup-ai",
-            "version": "2.0.0",
+            "version": "3.0.0",
+            "providers": settings.configured_providers(),
             "gemini_configured": bool(settings.gemini_api_key),
             "gemini_model": settings.gemini_model,
+            "openrouter_configured": bool(settings.openrouter_api_key),
+            "groq_configured": bool(settings.groq_api_key),
             "opencv_enabled": bool(HAS_CV2 and settings.enable_cv_minimap),
             "maps_loaded": len(registry.maps),
-        }
-
-    @app.get("/api/stats")
-    def api_stats() -> Dict[str, Any]:
-        st = db.get_stats()
-        cfg = db.get_settings()
-        return {
-            **st,
-            "gemini_configured": bool(settings.gemini_api_key),
-            "gemini_model": settings.gemini_model,
-            "opencv_enabled": bool(HAS_CV2 and settings.enable_cv_minimap),
-            "auto_scan_enabled": bool(cfg.get("auto_scan_enabled")),
-            "auto_scan_interval_hours": int(cfg.get("auto_scan_interval_hours", 12)),
-            "auto_scan_last_run": cfg.get("auto_scan_last_run"),
         }
 
     @app.get("/api/maps")
@@ -239,6 +225,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
                     "slug": slug,
                     "name": info["name"],
                     "sites": info.get("sites", "A/B Sites"),
+                    "rework_date": info.get("rework_date", ""),
                     "minimap": info["minimap"],
                     "background": info["background"],
                     "callouts": info.get("callouts", []),
@@ -284,28 +271,92 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Lineup not found.")
         return item
 
-    @app.get("/api/videos")
+    @app.get("/api/news")
+    async def api_dynamic_news(refresh: bool = Query(default=False)) -> Dict[str, Any]:
+        items = await asyncio.to_thread(fetch_dynamic_news, db, refresh)
+        return {"count": len(items), "articles": items}
+
+    @app.get("/api/videos/feed")
+    async def api_curated_videos(refresh: bool = Query(default=False)) -> Dict[str, Any]:
+        items = await asyncio.to_thread(fetch_curated_videos, db, settings.yt_dlp_bin, refresh)
+        return {"count": len(items), "videos": items}
+
+    # ── Admin-Protected Endpoints (Hidden from public UI) ─────────────────────
+
+    @app.post("/api/auth/verify", dependencies=[Depends(require_admin)])
+    def api_verify_auth() -> Dict[str, Any]:
+        return {"ok": True}
+
+    @app.get("/api/stats", dependencies=[Depends(require_admin)])
+    def api_stats() -> Dict[str, Any]:
+        st = db.get_stats()
+        cfg = db.get_settings()
+        return {
+            **st,
+            "providers": settings.configured_providers(),
+            "gemini_configured": bool(settings.gemini_api_key),
+            "gemini_model": settings.gemini_model,
+            "openrouter_configured": bool(settings.openrouter_api_key),
+            "groq_configured": bool(settings.groq_api_key),
+            "opencv_enabled": bool(HAS_CV2 and settings.enable_cv_minimap),
+            "auto_scan_enabled": bool(cfg.get("auto_scan_enabled")),
+            "auto_scan_interval_hours": int(cfg.get("auto_scan_interval_hours", 12)),
+            "auto_scan_last_run": cfg.get("auto_scan_last_run"),
+        }
+
+    @app.get("/api/videos", dependencies=[Depends(require_admin)])
     def api_list_videos(limit: int = Query(default=50, ge=1, le=200)) -> Dict[str, Any]:
         items = db.list_videos(limit=limit)
         return {"count": len(items), "videos": items}
 
-    @app.get("/api/jobs")
+    @app.get("/api/jobs", dependencies=[Depends(require_admin)])
     def api_list_jobs(limit: int = Query(default=30, ge=1, le=100)) -> Dict[str, Any]:
         items = db.list_jobs(limit=limit)
         return {"count": len(items), "jobs": items}
 
-    @app.get("/api/jobs/{job_id}")
+    @app.get("/api/jobs/{job_id}", dependencies=[Depends(require_admin)])
     def api_get_job(job_id: str) -> Dict[str, Any]:
         job = db.get_job(job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found.")
         return job
 
-    # ── Admin-Protected Endpoints ─────────────────────────────────────────────
+    @app.get("/api/models", dependencies=[Depends(require_admin)])
+    async def api_list_models() -> Dict[str, Any]:
+        fallback = [
+            "gemini-flash-latest",
+            "gemini-flash-lite-latest",
+            "gemini-3.5-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-3-flash-preview",
+            "gemini-pro-latest",
+        ]
+        if not settings.gemini_api_key:
+            return {"current": settings.gemini_model, "models": fallback, "live": False}
+        try:
+            from google import genai
 
-    @app.post("/api/auth/verify", dependencies=[Depends(require_admin)])
-    def api_verify_auth() -> Dict[str, Any]:
-        return {"ok": True}
+            def _fetch() -> List[str]:
+                client = genai.Client(api_key=settings.gemini_api_key)
+                skip = ("-tts", "-image", "transcribe", "nano-banana", "embedding", "aqa", "2.0-flash", "2.5-flash", "2.5-pro")
+                found: List[str] = []
+                for m in client.models.list():
+                    name = (m.name or "").removeprefix("models/")
+                    actions = m.supported_actions or []
+                    if not name.startswith("gemini-") or "generateContent" not in actions:
+                        continue
+                    if any(s in name for s in skip):
+                        continue
+                    found.append(name)
+                return found
+
+            live_models = await asyncio.to_thread(_fetch)
+            preferred = [m for m in ("gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-pro-latest") if m in live_models]
+            rest = [m for m in live_models if m not in preferred]
+            return {"current": settings.gemini_model, "models": preferred + rest or fallback, "live": True}
+        except Exception as exc:
+            logger.warning("Failed listing live Gemini models: %s", exc)
+            return {"current": settings.gemini_model, "models": fallback, "live": False}
 
     @app.post("/api/scan/url", dependencies=[Depends(require_admin)])
     async def api_scan_url(req: ScanUrlRequest) -> Dict[str, Any]:
@@ -351,7 +402,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         return {
             "queued": len(jobs),
             "skipped_already_scanned": len(urls_to_queue) - len(jobs),
-            "gemini_configured": bool(settings.gemini_api_key),
+            "providers": settings.configured_providers(),
             "jobs": jobs,
         }
 
@@ -395,7 +446,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
             "query": req.query,
             "candidates_found": len(candidates),
             "queued": len(jobs),
-            "gemini_configured": bool(settings.gemini_api_key),
+            "providers": settings.configured_providers(),
             "jobs": jobs,
         }
 
@@ -406,7 +457,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
             raise HTTPException(status_code=400, detail=f"Unknown map '{req.map}'.")
         vid_id = extract_youtube_id(req.vid) or ""
         lid = f"{mslug}-{req.agent.lower()}-m{secrets.token_hex(3)}"
-        saved = db.upsert_lineup(
+        return db.upsert_lineup(
             {
                 "id": lid,
                 "video_id": vid_id,
@@ -434,7 +485,6 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
                 "status": "published",
             }
         )
-        return saved
 
     @app.patch("/api/lineups/{lineup_id}", dependencies=[Depends(require_admin)])
     def api_patch_lineup(lineup_id: str, req: LineupPatchRequest) -> Dict[str, Any]:
@@ -463,74 +513,60 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         removed = db.delete_video(video_id, delete_lineups=delete_lineups)
         return {"deleted": True, "video_id": video_id, "lineups_deleted": removed}
 
-    @app.get("/api/models", dependencies=[Depends(require_admin)])
-    async def api_list_models() -> Dict[str, Any]:
-        """Lists live generateContent-capable Gemini models available for the configured API key."""
-        fallback = [
-            "gemini-flash-latest",
-            "gemini-flash-lite-latest",
-            "gemini-3.5-flash",
-            "gemini-3.5-flash-lite",
-            "gemini-3-flash-preview",
-            "gemini-pro-latest",
-        ]
-        if not settings.gemini_api_key:
-            return {"current": settings.gemini_model, "models": fallback, "live": False}
-        try:
-            from google import genai
-
-            def _fetch() -> List[str]:
-                client = genai.Client(api_key=settings.gemini_api_key)
-                skip = ("-tts", "-image", "transcribe", "nano-banana", "embedding", "aqa", "2.0-flash", "2.5-flash", "2.5-pro")
-                found: List[str] = []
-                for m in client.models.list():
-                    name = (m.name or "").removeprefix("models/")
-                    actions = m.supported_actions or []
-                    if not name.startswith("gemini-") or "generateContent" not in actions:
-                        continue
-                    if any(s in name for s in skip):
-                        continue
-                    found.append(name)
-                return found
-
-            live_models = await asyncio.to_thread(_fetch)
-            preferred = [m for m in ("gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-pro-latest") if m in live_models]
-            rest = [m for m in live_models if m not in preferred]
-            return {"current": settings.gemini_model, "models": preferred + rest or fallback, "live": True}
-        except Exception as exc:
-            logger.warning("Failed listing live Gemini models: %s", exc)
-            return {"current": settings.gemini_model, "models": fallback, "live": False}
-
     @app.get("/api/settings", dependencies=[Depends(require_admin)])
     def api_get_settings() -> Dict[str, Any]:
         cfg = db.get_settings()
         return {
             **cfg,
+            "providers": settings.configured_providers(),
+            "ai_provider_order": settings.ai_provider_order,
             "gemini_configured": bool(settings.gemini_api_key),
             "gemini_model": settings.gemini_model,
+            "gemini_fallback_model": settings.gemini_fallback_model,
+            "openrouter_configured": bool(settings.openrouter_api_key),
+            "openrouter_model": settings.openrouter_model,
+            "groq_configured": bool(settings.groq_api_key),
+            "groq_model": settings.groq_model,
             "opencv_enabled": bool(HAS_CV2 and settings.enable_cv_minimap),
         }
 
     @app.put("/api/settings", dependencies=[Depends(require_admin)])
     def api_put_settings(req: SettingsUpdateRequest) -> Dict[str, Any]:
         data = req.model_dump(exclude_unset=True)
-        # Handle write-only secrets strictly in memory + chmod 600 .env (never in DB response)
-        if "gemini_api_key" in data and data["gemini_api_key"] is not None:
-            new_key = data.pop("gemini_api_key").strip()
-            settings.gemini_api_key = new_key
-            settings.persist_env_key("GEMINI_API_KEY", new_key)
-        if "gemini_model" in data and data["gemini_model"]:
-            new_model = data.pop("gemini_model").strip()
-            settings.gemini_model = new_model
-            settings.persist_env_key("GEMINI_MODEL", new_model)
+        secret_map = [
+            ("gemini_api_key", "GEMINI_API_KEY"),
+            ("gemini_model", "GEMINI_MODEL"),
+            ("gemini_fallback_model", "GEMINI_FALLBACK_MODEL"),
+            ("openrouter_api_key", "OPENROUTER_API_KEY"),
+            ("openrouter_model", "OPENROUTER_MODEL"),
+            ("groq_api_key", "GROQ_API_KEY"),
+            ("groq_model", "GROQ_MODEL"),
+        ]
+        for attr, env_key in secret_map:
+            if attr in data and data[attr] is not None:
+                val = str(data.pop(attr)).strip()
+                setattr(settings, attr, val)
+                settings.persist_env_key(env_key, val)
+        if "ai_provider_order" in data and data["ai_provider_order"]:
+            order = [p.strip().lower() for p in data.pop("ai_provider_order") if p.strip().lower() in {"gemini", "openrouter", "groq"}]
+            if order:
+                settings.ai_provider_order = order
+                settings.persist_env_key("AI_PROVIDER_ORDER", ",".join(order))
         if "auto_scan_queries" in data and data["auto_scan_queries"] is not None:
             cleaned = [q.strip() for q in data["auto_scan_queries"] if q.strip()]
             data["auto_scan_queries"] = cleaned or DEFAULT_DISCOVER_QUERIES
         cfg = db.update_settings(data)
         return {
             **cfg,
+            "providers": settings.configured_providers(),
+            "ai_provider_order": settings.ai_provider_order,
             "gemini_configured": bool(settings.gemini_api_key),
             "gemini_model": settings.gemini_model,
+            "gemini_fallback_model": settings.gemini_fallback_model,
+            "openrouter_configured": bool(settings.openrouter_api_key),
+            "openrouter_model": settings.openrouter_model,
+            "groq_configured": bool(settings.groq_api_key),
+            "groq_model": settings.groq_model,
             "opencv_enabled": bool(HAS_CV2 and settings.enable_cv_minimap),
         }
 
