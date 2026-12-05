@@ -73,6 +73,10 @@ export interface StandingSpot {
   supports_jump: boolean;
   notes: string;
   ref_image_url?: string | null;
+  /** Optional stitched 360° equirectangular Custom-Game panorama image URL. */
+  panorama_url?: string | null;
+  /** Compass yaw calibration offset (degrees) aligning panorama North to world -Z. */
+  panorama_yaw_offset_deg?: number;
 }
 
 export interface MapDetail {
@@ -286,6 +290,8 @@ export interface UpsertStandingSpotRequest {
   supports_jump?: boolean;
   notes?: string;
   ref_image_url?: string | null;
+  panorama_url?: string | null;
+  panorama_yaw_offset_deg?: number;
 }
 
 export interface UpdateAbilityConfigRequest {

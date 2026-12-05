@@ -10,6 +10,7 @@ import type {
 } from "@dvalolineup/api-types";
 import { publicAssetUrl, resolveAssetUrl } from "@/lib/api";
 import { bounceColor } from "@/lib/fov";
+import { estimateMapFloorY } from "@/lib/presets";
 
 interface Minimap2DProps {
   mapDetail: MapDetail;
@@ -38,7 +39,7 @@ export function Minimap2D({
 }: Minimap2DProps) {
   const [imgFallback, setImgFallback] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [targetY, setTargetY] = useState<number>(0.06);
+  const [elevMode, setElevMode] = useState<"auto" | "heaven">("auto");
 
   const mt = mapDetail.map.minimap_transform;
   const ver = encodeURIComponent(mapDetail.map.version || "1");
@@ -76,7 +77,11 @@ export function Minimap2D({
     const fy = (e.clientY - rect.top) / rect.height;
     const wx = mt.min_x + fx * (mt.max_x - mt.min_x);
     const wz = mt.min_z + fy * (mt.max_z - mt.min_z);
-    onClickTarget([wx, targetY, wz]);
+    const wy =
+      elevMode === "heaven"
+        ? 6.2
+        : estimateMapFloorY(mapDetail.map.slug, wx, wz);
+    onClickTarget([wx, wy, wz]);
   };
 
   const arcPoints = activeSolution
@@ -104,15 +109,15 @@ export function Minimap2D({
         </div>
         <div className="flex items-center gap-1">
           <button
-            onClick={() => setTargetY(targetY > 1 ? 0.06 : 3.2)}
-            title="Toggle ground (0m) vs Rafters/Heaven elevation (3.2m) for 2D minimap clicks"
+            onClick={() => setElevMode((m) => (m === "auto" ? "heaven" : "auto"))}
+            title="AUTO picks real floor elevation (B 0m / Mid 1.2m / CT 2.1m / A 3.0m). Toggle HEAVEN for A Rafters (6.2m)."
             className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold transition ${
-              targetY > 1
+              elevMode === "heaven"
                 ? "bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/50"
-                : "bg-white/10 text-slate-300 hover:text-white"
+                : "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/35"
             }`}
           >
-            {targetY > 1 ? "HEAVEN 3.2m" : "FLOOR 0m"}
+            {elevMode === "heaven" ? "RAFTERS 6.2m" : "AUTO Y"}
           </button>
           <button
             onClick={() => setExpanded((e) => !e)}

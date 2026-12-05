@@ -18,6 +18,9 @@ export function LineupWorkspace() {
   const [toast, setToast] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
   const [agentsOpen, setAgentsOpen] = useState(true);
+  const [localPanoUrl, setLocalPanoUrl] = useState<string | null>(null);
+  const [panoOpacity, setPanoOpacity] = useState(0.85);
+  const [panoYawOverride, setPanoYawOverride] = useState<number | null>(null);
 
   const store = useLineupStore();
   const activeAgent = store.getActiveAgent();
@@ -25,6 +28,35 @@ export function LineupWorkspace() {
   const activeSolution = store.getActiveSolution();
   const selectedSpot =
     store.activeMapDetail?.standing_spots.find((s) => s.id === store.selectedSpotId) || null;
+  const effectivePanoUrl = localPanoUrl || selectedSpot?.panorama_url || null;
+  const effectivePanoYaw = panoYawOverride ?? selectedSpot?.panorama_yaw_offset_deg ?? 0;
+
+  useEffect(() => {
+    setPanoYawOverride(null);
+  }, [store.selectedSpotId]);
+
+  useEffect(() => {
+    return () => {
+      if (localPanoUrl && localPanoUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(localPanoUrl);
+      }
+    };
+  }, [localPanoUrl]);
+
+  const handleLoadLocalPanorama = (file: File) => {
+    if (localPanoUrl && localPanoUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(localPanoUrl);
+    }
+    setLocalPanoUrl(URL.createObjectURL(file));
+    setPanoOpacity(0.85);
+  };
+
+  const handleClearLocalPanorama = () => {
+    if (localPanoUrl && localPanoUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(localPanoUrl);
+    }
+    setLocalPanoUrl(null);
+  };
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -201,6 +233,9 @@ export function LineupWorkspace() {
         yawDeltaDeg={store.yawDeltaDeg}
         pitchDeltaDeg={store.pitchDeltaDeg}
         simPreview={store.simPreview}
+        panoramaUrl={effectivePanoUrl}
+        panoramaOpacity={panoOpacity}
+        panoramaYawOffsetDeg={effectivePanoYaw}
         onSurfaceClick={(pt, normal) => void store.setTarget(pt, normal)}
         onSpotClick={(id) => void store.selectSpot(id)}
         onSpotHover={(id) => store.setHoveredSpotId(id)}
@@ -217,8 +252,15 @@ export function LineupWorkspace() {
           pitchDeltaDeg={store.pitchDeltaDeg}
           simPreview={store.simPreview}
           simulating={store.simulating}
+          panoramaUrl={effectivePanoUrl}
+          panoramaOpacity={panoOpacity}
+          panoramaYawOffsetDeg={effectivePanoYaw}
           onChangeDelta={(y, p) => void store.setAimMicroAdjust(y, p)}
           onResetDelta={() => store.resetAimMicroAdjust()}
+          onLoadLocalPanorama={handleLoadLocalPanorama}
+          onClearLocalPanorama={handleClearLocalPanorama}
+          onChangePanoramaOpacity={setPanoOpacity}
+          onChangePanoramaYawOffset={setPanoYawOverride}
           onExit={() => store.setCameraMode("orbit")}
         />
       )}

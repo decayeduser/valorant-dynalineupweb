@@ -234,6 +234,8 @@ impl AppStore for MemoryStore {
             supports_jump: req.supports_jump,
             notes: req.notes,
             ref_image_url: req.ref_image_url,
+            panorama_url: req.panorama_url,
+            panorama_yaw_offset_deg: req.panorama_yaw_offset_deg,
         };
         guard.spots.insert(id, spot.clone());
         Ok(spot)
@@ -457,6 +459,8 @@ fn row_to_spot(row: &sqlx::postgres::PgRow) -> Result<StandingSpot> {
         supports_jump: row.try_get("supports_jump")?,
         notes: row.try_get("notes")?,
         ref_image_url: row.try_get("ref_image_url")?,
+        panorama_url: None,
+        panorama_yaw_offset_deg: 0.0,
     })
 }
 

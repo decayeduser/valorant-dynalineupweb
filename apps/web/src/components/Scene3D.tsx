@@ -36,6 +36,9 @@ interface Scene3DProps {
   yawDeltaDeg: number;
   pitchDeltaDeg: number;
   simPreview: SimulateResponse | null;
+  panoramaUrl?: string | null;
+  panoramaOpacity?: number;
+  panoramaYawOffsetDeg?: number;
   onSurfaceClick: (point: Vec3, normal: Vec3) => void;
   onSpotClick: (spotId: string) => void;
   onSpotHover: (spotId: string | null) => void;
@@ -114,6 +117,68 @@ function SkyDome() {
   return (
     <mesh material={mat} renderOrder={-10}>
       <sphereGeometry args={[420, 24, 16]} />
+    </mesh>
+  );
+}
+
+/** Optional 360° equirectangular Custom-Game screenshot sphere rendered inside 103° Aim View. */
+function PanoramaSphere({
+  url,
+  center,
+  opacity,
+  yawOffsetDeg,
+}: {
+  url: string;
+  center: Vec3;
+  opacity: number;
+  yawOffsetDeg: number;
+}) {
+  const [texture, setTexture] = React.useState<THREE.Texture | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin("anonymous");
+    let loadedTex: THREE.Texture | null = null;
+    loader.load(
+      url,
+      (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        loadedTex = tex;
+        if (active) setTexture(tex);
+        else tex.dispose();
+      },
+      undefined,
+      () => {
+        if (active) setTexture(null);
+      }
+    );
+    return () => {
+      active = false;
+      loadedTex?.dispose();
+    };
+  }, [url]);
+
+  if (!texture || opacity <= 0.01) return null;
+
+  return (
+    <mesh
+      position={[center[0], center[1], center[2]]}
+      rotation={[0, (yawOffsetDeg * Math.PI) / 180, 0]}
+      scale={[-1, 1, 1]}
+      renderOrder={50}
+    >
+      <sphereGeometry args={[0.9, 48, 32]} />
+      <meshBasicMaterial
+        map={texture}
+        side={THREE.DoubleSide}
+        transparent={opacity < 0.99}
+        opacity={opacity}
+        depthTest={false}
+        depthWrite={false}
+        toneMapped={false}
+      />
     </mesh>
   );
 }
@@ -758,6 +823,9 @@ export function Scene3D(props: Scene3DProps) {
     yawDeltaDeg,
     pitchDeltaDeg,
     simPreview,
+    panoramaUrl = null,
+    panoramaOpacity = 0.85,
+    panoramaYawOffsetDeg = 0,
     onSurfaceClick,
     onSpotClick,
     onSpotHover,
@@ -923,6 +991,15 @@ export function Scene3D(props: Scene3DProps) {
 
         {showCallouts && cameraMode !== "aim" && mapDetail.map.callouts && mapDetail.map.callouts.length > 0 && (
           <CalloutLabels callouts={mapDetail.map.callouts} />
+        )}
+
+        {cameraMode === "aim" && activeSolution && panoramaUrl && (
+          <PanoramaSphere
+            url={panoramaUrl}
+            center={activeSolution.eye_position}
+            opacity={panoramaOpacity}
+            yawOffsetDeg={panoramaYawOffsetDeg}
+          />
         )}
 
         <CameraRig

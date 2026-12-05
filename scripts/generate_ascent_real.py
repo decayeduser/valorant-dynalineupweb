@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
 """
-Builds a full-map, stylized low-poly 3D Ascent blockout directly from Riot's
-official overhead minimap (via valorant-api.com) and official 22 callouts.
+Builds a detailed, multi-elevation, stylized low-poly 3D Ascent blockout directly
+from Riot's official 1024x1024 overhead minimap (via valorant-api.com) and
+official 22 callouts.
 
-Orientation (rotated 90 deg CW to match in-game Attacker-side minimap):
+Real elevation tiers (in meters, matching official Ascent verticality):
+  - B Boat House:                              -1.00 m  (sunken canal room)
+  - B Site plant zone & back canal edge:        0.00 m  (sunken below B Main & CT)
+  - B Main / B Lobby / Mid Courtyard /
+    Mid Bottom / Mid Link / Attacker Spawn:    +1.20 m
+  - Defender Spawn / Mid Market / Mid Pizza:   +2.10 m
+  - Mid Top / Mid Catwalk / Mid Cubby /
+    A Tree / A Lobby / A Main / A Wine /
+    A Site / A Hell:                           +3.00 m  (sunlit upper Italian courtyard)
+  - A Garden connector:                        +3.80 m
+  - A Rafters (Heaven) & A Window deck:        +6.20 m  (+3.2 m above A Site, open Hell below)
+
+Orientation (rotated 90 deg CW to match in-game Attacker minimap):
   - North (-Z): Defender Spawn
   - South (+Z): Attacker Spawn
   - West  (-X): B Site & Boat House
   - East  (+X): A Site, A Main & Wine
-  - Scale: Exact 100 Unreal units = 1.0 meter (142.857 m x 142.857 m total canvas)
-
-Outputs:
-  - assets/maps/ascent/visual.glb
-  - assets/maps/ascent/collision.glb
-  - assets/maps/ascent/minimap.png
-  - assets/maps/ascent/manifest.json
-  - assets/maps/ascent/spots.json
-  (plus mirrors visual.glb & minimap.png to apps/web/public/maps/ascent/)
+  - Scale: Exact 100 Unreal units = 1.0 meter (142.857 m x 142.857 m)
 """
 
 from __future__ import annotations
@@ -29,7 +34,7 @@ from collections import deque
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 Vec3 = Tuple[float, float, float]
 
@@ -40,16 +45,24 @@ SCRATCH_VAPI = Path(
     "/home/dull/.gemini/antigravity/brain/0b9c3b83-51aa-4963-afe3-cb3d01a02ac2/scratch/vapi"
 )
 
-# Official valorant-api.com Ascent transform constants (100 uu = 1 meter)
 X_MULT = 7e-5
 Y_MULT = -7e-5
 X_SCALAR = 0.813895
 Y_SCALAR = 0.573242
 WORLD_SIZE = (1.0 / X_MULT) / 100.0  # 142.857142857 m
-HALF = WORLD_SIZE * 0.5              # 71.428571428 m
-SKYBOX_Y = 36.0
-GRID_N = 160                         # 0.8929 m per grid cell (keeps every narrow doorway open)
+HALF = WORLD_SIZE * 0.5
+SKYBOX_Y = 39.0
+GRID_N = 160
 CELL = WORLD_SIZE / GRID_N
+
+# Real Ascent floor elevation tiers (meters)
+Y_BOATHOUSE = -0.80
+Y_B_SITE = 0.00
+Y_MID_LOW = 1.20
+Y_CT_MARKET = 2.10
+Y_A_COURT = 3.00
+Y_GARDEN = 3.80
+Y_RAFTERS = 6.20
 
 ASCENT_SPLASH_URL = "https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/splash.png"
 ASCENT_LIST_ICON_URL = "https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/listviewicon.png"
@@ -74,6 +87,29 @@ def dot(a: Vec3, b: Vec3) -> float:
 def normalize(v: Vec3) -> Vec3:
     l = math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
     return (0.0, 1.0, 0.0) if l < 1e-10 else (v[0] / l, v[1] / l, v[2] / l)
+
+
+def floor_height_at(wx: float, wz: float) -> float:
+    """Piecewise canonical Ascent ground elevation matching Riot's official layout."""
+    # B Boat House (far west behind B Site)
+    if wx < -50.2 and -42.5 <= wz <= -22.5:
+        return Y_BOATHOUSE
+    # Sunken B Site courtyard & direct lower lane
+    if wx <= -27.5 and -44.5 <= wz <= -20.5:
+        return Y_B_SITE
+    # A Garden elevated pocket (between CT/Window and Tree)
+    if 21.0 <= wx <= 34.0 and -36.5 <= wz <= -22.5:
+        return Y_GARDEN
+    # A Side sunlit upper courtyard (A Site, A Hell under Rafters, A Main, Wine, A Lobby, Tree, Catwalk, Mid Top)
+    if wx >= 21.5 and wz >= -42.0 and wz <= 33.0:
+        return Y_A_COURT
+    if 6.0 <= wx < 21.5 and -10.0 <= wz <= 28.5:
+        return Y_A_COURT
+    # Defender Spawn, B CT link, Pizza, Market
+    if wz < -20.5 and -27.5 < wx <= 42.0:
+        return Y_CT_MARKET
+    # Mid Courtyard, Mid Bottom, Mid Link (Tiles), B Main, B Lobby, Attacker Spawn
+    return Y_MID_LOW
 
 
 class MeshBucket:
@@ -123,6 +159,38 @@ class MeshBucket:
         self.add_quad((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), (0, 0, 1))
         self.add_quad((x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0), (0, 0, -1))
 
+    def add_ramp_x(
+        self, x_low: float, y_low: float, x_high: float, y_high: float, z0: float, z1: float, y_bot: float
+    ) -> None:
+        v0 = (x_low, y_low, z0)
+        v1 = (x_low, y_low, z1)
+        v2 = (x_high, y_high, z1)
+        v3 = (x_high, y_high, z0)
+        sx = -(y_high - y_low) if x_high > x_low else (y_high - y_low)
+        self.add_quad(v0, v1, v2, v3, normalize((sx, abs(x_high - x_low), 0.0)))
+        self.add_quad((x_high, y_bot, z0), (x_high, y_bot, z1), v2, v3, (1 if x_high > x_low else -1, 0, 0))
+        self.add_tri((x_low, y_bot, z0), (x_high, y_bot, z0), v3, (0, 0, -1))
+        self.add_tri((x_high, y_bot, z1), (x_low, y_bot, z1), v2, (0, 0, 1))
+        if y_low > y_bot + 1e-4:
+            self.add_tri((x_low, y_bot, z0), v3, v0, (0, 0, -1))
+            self.add_tri((x_low, y_bot, z1), v1, v2, (0, 0, 1))
+
+    def add_ramp_z(
+        self, x0: float, x1: float, z_low: float, y_low: float, z_high: float, y_high: float, y_bot: float
+    ) -> None:
+        v0 = (x0, y_low, z_low)
+        v1 = (x1, y_low, z_low)
+        v2 = (x1, y_high, z_high)
+        v3 = (x0, y_high, z_high)
+        sz = -(y_high - y_low) if z_high > z_low else (y_high - y_low)
+        self.add_quad(v0, v1, v2, v3, normalize((0.0, abs(z_high - z_low), sz)))
+        self.add_quad((x0, y_bot, z_high), (x1, y_bot, z_high), v2, v3, (0, 0, 1 if z_high > z_low else -1))
+        self.add_tri((x0, y_bot, z_low), (x0, y_bot, z_high), v3, (-1, 0, 0))
+        self.add_tri((x1, y_bot, z_high), (x1, y_bot, z_low), v2, (1, 0, 0))
+        if y_low > y_bot + 1e-4:
+            self.add_tri((x0, y_bot, z_low), v3, v0, (-1, 0, 0))
+            self.add_tri((x1, y_bot, z_low), v1, v2, (1, 0, 0))
+
     def add_rotated_box(
         self, cx: float, cz: float, w: float, d: float, y0: float, y1: float, angle_rad: float
     ) -> None:
@@ -136,12 +204,8 @@ class MeshBucket:
         self.add_quad(b[0], b[1], b[2], b[3], (0, -1, 0))
         for i in range(4):
             j = (i + 1) % 4
-            ex, ez = pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]
-            # outward normal for CW/CCW check via center vector
             mx, mz = 0.5 * (pts[i][0] + pts[j][0]) - cx, 0.5 * (pts[i][1] + pts[j][1]) - cz
-            n = normalize((mx, 0.0, mz))
-            if abs(ex) + abs(ez) > 1e-4:
-                self.add_quad(b[i], b[j], t[j], t[i], n)
+            self.add_quad(b[i], b[j], t[j], t[i], normalize((mx, 0.0, mz)))
 
     def add_box_inward(self, x0: float, y0: float, z0: float, x1: float, y1: float, z1: float) -> None:
         self.add_quad((x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1), (0, -1, 0))
@@ -151,39 +215,20 @@ class MeshBucket:
         self.add_quad((x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (0, 0, 1))
 
     def add_gable_roof(
-        self,
-        x0: float,
-        z0: float,
-        x1: float,
-        z1: float,
-        y_base: float,
-        y_peak: float,
-        ridge_along: str = "x",
+        self, x0: float, z0: float, x1: float, z1: float, y_base: float, y_peak: float, ridge_along: str = "x"
     ) -> None:
         x0, x1 = min(x0, x1), max(x0, x1)
         z0, z1 = min(z0, z1), max(z0, z1)
         if ridge_along == "z":
             xm = 0.5 * (x0 + x1)
-            self.add_quad(
-                (x0, y_base, z0), (x0, y_base, z1), (xm, y_peak, z1), (xm, y_peak, z0),
-                normalize((-(y_peak - y_base), xm - x0, 0.0)),
-            )
-            self.add_quad(
-                (x1, y_base, z1), (x1, y_base, z0), (xm, y_peak, z0), (xm, y_peak, z1),
-                normalize((y_peak - y_base, x1 - xm, 0.0)),
-            )
+            self.add_quad((x0, y_base, z0), (x0, y_base, z1), (xm, y_peak, z1), (xm, y_peak, z0), normalize((-(y_peak - y_base), xm - x0, 0.0)))
+            self.add_quad((x1, y_base, z1), (x1, y_base, z0), (xm, y_peak, z0), (xm, y_peak, z1), normalize((y_peak - y_base, x1 - xm, 0.0)))
             self.add_tri((x0, y_base, z1), (x1, y_base, z1), (xm, y_peak, z1), (0, 0, 1))
             self.add_tri((x1, y_base, z0), (x0, y_base, z0), (xm, y_peak, z0), (0, 0, -1))
         else:
             zm = 0.5 * (z0 + z1)
-            self.add_quad(
-                (x1, y_base, z0), (x0, y_base, z0), (x0, y_peak, zm), (x1, y_peak, zm),
-                normalize((0.0, zm - z0, -(y_peak - y_base))),
-            )
-            self.add_quad(
-                (x0, y_base, z1), (x1, y_base, z1), (x1, y_peak, zm), (x0, y_peak, zm),
-                normalize((0.0, z1 - zm, y_peak - y_base)),
-            )
+            self.add_quad((x1, y_base, z0), (x0, y_base, z0), (x0, y_peak, zm), (x1, y_peak, zm), normalize((0.0, zm - z0, -(y_peak - y_base))))
+            self.add_quad((x0, y_base, z1), (x1, y_base, z1), (x1, y_peak, zm), (x0, y_peak, zm), normalize((0.0, z1 - zm, y_peak - y_base)))
             self.add_tri((x0, y_base, z0), (x0, y_base, z1), (x0, y_peak, zm), (-1, 0, 0))
             self.add_tri((x1, y_base, z1), (x1, y_base, z0), (x1, y_peak, zm), (1, 0, 0))
 
@@ -207,25 +252,13 @@ class MeshBucket:
             self.add_tri((cx, y1, cz), (pts[j][0], y1, pts[j][1]), (pts[i][0], y1, pts[i][1]), (0, 1, 0))
             mx = 0.5 * (pts[i][0] + pts[j][0]) - cx
             mz = 0.5 * (pts[i][1] + pts[j][1]) - cz
-            self.add_quad(
-                (pts[i][0], y0, pts[i][1]),
-                (pts[j][0], y0, pts[j][1]),
-                (pts[j][0], y1, pts[j][1]),
-                (pts[i][0], y1, pts[i][1]),
-                normalize((mx, 0.0, mz)),
-            )
+            self.add_quad((pts[i][0], y0, pts[i][1]), (pts[j][0], y0, pts[j][1]), (pts[j][0], y1, pts[j][1]), (pts[i][0], y1, pts[i][1]), normalize((mx, 0.0, mz)))
 
     def add_tapered_skirt(
         self, x0: float, z0: float, x1: float, z1: float, y_top: float, y_bot: float, inset: float
     ) -> None:
         bx0, bx1 = x0 + inset, x1 - inset
         bz0, bz1 = z0 + inset, z1 - inset
-        if bx1 <= bx0:
-            mx = 0.5 * (x0 + x1)
-            bx0, bx1 = mx - 0.5, mx + 0.5
-        if bz1 <= bz0:
-            mz = 0.5 * (z0 + z1)
-            bz0, bz1 = mz - 0.5, mz + 0.5
         self.add_quad((x0, y_top, z1), (x1, y_top, z1), (bx1, y_bot, bz1), (bx0, y_bot, bz1), (0, -0.4, 0.9))
         self.add_quad((x1, y_top, z0), (x0, y_top, z0), (bx0, y_bot, bz0), (bx1, y_bot, bz0), (0, -0.4, -0.9))
         self.add_quad((x1, y_top, z1), (x1, y_top, z0), (bx1, y_bot, bz0), (bx1, y_bot, bz1), (0.9, -0.4, 0))
@@ -234,28 +267,19 @@ class MeshBucket:
 
 
 def greedy_mesh_2d(mask: List[List[bool]]) -> List[Tuple[int, int, int, int]]:
-    """Merges True cells in a 2D boolean grid into maximal non-overlapping rectangles (x0, y0, x1, y1)."""
-    h = len(mask)
-    w = len(mask[0])
+    h, w = len(mask), len(mask[0])
     used = [[False] * w for _ in range(h)]
     rects: List[Tuple[int, int, int, int]] = []
     for y in range(h):
         for x in range(w):
             if not mask[y][x] or used[y][x]:
                 continue
-            # Expand width
             x1 = x + 1
             while x1 < w and mask[y][x1] and not used[y][x1]:
                 x1 += 1
-            # Expand height while whole row [x, x1) matches
             y1 = y + 1
             while y1 < h:
-                ok = True
-                for cx in range(x, x1):
-                    if not mask[y1][cx] or used[y1][cx]:
-                        ok = False
-                        break
-                if not ok:
+                if any((not mask[y1][cx] or used[y1][cx]) for cx in range(x, x1)):
                     break
                 y1 += 1
             for cy in range(y, y1):
@@ -327,7 +351,6 @@ def write_glb(
         bvp = append_bytes(bytes(pb), 34962)
         bvn = append_bytes(bytes(nb), 34962)
         bvi = append_bytes(bytes(ib), 34963)
-
         ap = len(accessors)
         accessors.append({"bufferView": bvp, "componentType": 5126, "count": len(b.positions), "type": "VEC3", "min": mn, "max": mx})
         an = len(accessors)
@@ -348,9 +371,9 @@ def write_glb(
         bin_chunks.append(0)
 
     doc = {
-        "asset": {"version": "2.0", "generator": "dvalolineup-real-ascent-generator/2.0"},
+        "asset": {"version": "2.0", "generator": "dvalolineup-real-ascent-generator/2.1"},
         "scene": 0,
-        "scenes": [{"name": "AscentFull", "nodes": list(range(len(nodes)))}],
+        "scenes": [{"name": "AscentDetailed", "nodes": list(range(len(nodes)))}],
         "nodes": nodes,
         "meshes": meshes,
         "materials": mat_list,
@@ -381,11 +404,40 @@ def gy_to_wz(gy: int) -> float:
     return -HALF + gy * CELL
 
 
+def add_facade_windows(
+    v_shutter: MeshBucket,
+    v_trim: MeshBucket,
+    axis: str,
+    fixed_coord: float,
+    span0: float,
+    span1: float,
+    y_base: float,
+    step: float = 4.6,
+    out_sign: float = 1.0,
+) -> None:
+    """Stamps crisp Venetian shuttered window accents along major building facades (visual only)."""
+    c = span0 + step * 0.5
+    while c + 1.0 < span1:
+        y0, y1 = y_base + 2.6, y_base + 4.4
+        if axis == "z":
+            z0 = fixed_coord if out_sign > 0 else fixed_coord - 0.16
+            z1 = fixed_coord + 0.16 if out_sign > 0 else fixed_coord
+            v_shutter.add_box(c - 0.65, y0, z0, c + 0.65, y1, z1)
+            v_trim.add_box(c - 0.85, y0 - 0.22, z0 - 0.04, c + 0.85, y0, z1 + 0.04)
+            v_trim.add_box(c - 0.85, y1, z0 - 0.04, c + 0.85, y1 + 0.2, z1 + 0.04)
+        else:
+            x0 = fixed_coord if out_sign > 0 else fixed_coord - 0.16
+            x1 = fixed_coord + 0.16 if out_sign > 0 else fixed_coord
+            v_shutter.add_box(x0, y0, c - 0.65, x1, y1, c + 0.65)
+            v_trim.add_box(x0 - 0.04, y0 - 0.22, c - 0.85, x1 + 0.04, y0, c + 0.85)
+            v_trim.add_box(x0 - 0.04, y1, c - 0.85, x1 + 0.04, y1 + 0.2, c + 0.85)
+        c += step
+
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     WEB_PUBLIC_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Load rotated official Ascent minimap PNG (from repo if already saved, else scratch cache)
     minimap_dest = OUT_DIR / "minimap.png"
     raw_src = SCRATCH_VAPI / "ascent_minimap.png"
     if raw_src.exists():
@@ -394,17 +446,15 @@ def main() -> None:
     elif minimap_dest.exists():
         im = Image.open(minimap_dest).convert("RGBA")
     else:
-        raise FileNotFoundError("Missing official ascent_minimap.png source")
-
+        raise FileNotFoundError("Missing official ascent minimap.png")
     shutil.copy2(minimap_dest, WEB_PUBLIC_DIR / "minimap.png")
 
     W, H = im.size
     pix = im.load()
 
-    # ── 1. Classify 160x160 grid directly from official Ascent minimap ────────
+    # ── 1. Classify 160x160 grid from official Ascent minimap ─────────────────
     play = [[False] * GRID_N for _ in range(GRID_N)]
     plant = [[False] * GRID_N for _ in range(GRID_N)]
-
     for gy in range(GRID_N):
         py0 = int(gy * H / GRID_N)
         py1 = max(py0 + 1, int((gy + 1) * H / GRID_N))
@@ -423,22 +473,18 @@ def main() -> None:
             play[gy][gx] = (op / tot) >= 0.42
             plant[gy][gx] = (pl / tot) >= 0.35
 
-    # Remove tiny 1-cell isolated noise speckles on diagonal borders while preserving narrow doors
-    cleaned_play = [row[:] for row in play]
+    # Clean tiny 1-cell speckle teeth without closing doorways
+    cp = [r[:] for r in play]
     for gy in range(1, GRID_N - 1):
         for gx in range(1, GRID_N - 1):
-            nbrs = sum(
-                1
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
-                if play[gy + dy][gx + dx]
-            )
-            if not play[gy][gx] and nbrs == 4:
-                cleaned_play[gy][gx] = True
+            nbrs = sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if play[gy + dy][gx + dx])
+            if not play[gy][gx] and nbrs >= 3:
+                cp[gy][gx] = True
             elif play[gy][gx] and nbrs == 0:
-                cleaned_play[gy][gx] = False
-    play = cleaned_play
+                cp[gy][gx] = False
+    play = cp
 
-    # Flood-fill exterior void from image edges
+    # Flood-fill exterior void
     ext = [[False] * GRID_N for _ in range(GRID_N)]
     q: deque[Tuple[int, int]] = deque()
     for i in range(GRID_N):
@@ -454,102 +500,49 @@ def main() -> None:
                 ext[ny][nx] = True
                 q.append((nx, ny))
 
-    # Interior villas = all non-playable cells enclosed by playable lanes
     interior_wall = [[(not play[y][x] and not ext[y][x]) for x in range(GRID_N)] for y in range(GRID_N)]
-
-    # Perimeter walls = exterior void cells within 3 cells (~2.7m) of any playable cell
     perim_wall = [[False] * GRID_N for _ in range(GRID_N)]
-    pad = 3
     for gy in range(GRID_N):
         for gx in range(GRID_N):
             if not ext[gy][gx]:
                 continue
             found = False
-            for dy in range(-pad, pad + 1):
+            for dy in range(-3, 4):
                 ny = gy + dy
-                if ny < 0 or ny >= GRID_N:
-                    continue
-                for dx in range(-pad, pad + 1):
-                    nx = gx + dx
-                    if 0 <= nx < GRID_N and play[ny][nx]:
-                        found = True
-                        break
+                if 0 <= ny < GRID_N:
+                    for dx in range(-3, 4):
+                        nx = gx + dx
+                        if 0 <= nx < GRID_N and play[ny][nx]:
+                            found = True
+                            break
                 if found:
                     break
             if found:
                 perim_wall[gy][gx] = True
 
-    # Partition playable floor subtly into visual zones: A sunny courtyard, Mid piazza, B canal stone
-    floor_a = [[False] * GRID_N for _ in range(GRID_N)]
-    floor_b = [[False] * GRID_N for _ in range(GRID_N)]
-    floor_mid = [[False] * GRID_N for _ in range(GRID_N)]
-    for gy in range(GRID_N):
-        for gx in range(GRID_N):
-            if not play[gy][gx]:
-                continue
-            wx = gx_to_wx(gx) + CELL * 0.5
-            if wx >= 22.0:
-                floor_a[gy][gx] = True
-            elif wx <= -20.0:
-                floor_b[gy][gx] = True
-            else:
-                floor_mid[gy][gx] = True
-
-    # Partition interior villas by connected-component centroid so each building has ONE cohesive material
-    wall_int_a = [[False] * GRID_N for _ in range(GRID_N)]
-    wall_int_b = [[False] * GRID_N for _ in range(GRID_N)]
-    wall_perim_warm = [[False] * GRID_N for _ in range(GRID_N)]
-    wall_perim_cool = [[False] * GRID_N for _ in range(GRID_N)]
-
-    seen_int = [[False] * GRID_N for _ in range(GRID_N)]
-    for gy in range(GRID_N):
-        for gx in range(GRID_N):
-            if interior_wall[gy][gx] and not seen_int[gy][gx]:
-                comp = []
-                st = [(gx, gy)]
-                seen_int[gy][gx] = True
-                while st:
-                    cx, cy = st.pop()
-                    comp.append((cx, cy))
-                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                        nx, ny = cx + dx, cy + dy
-                        if 0 <= nx < GRID_N and 0 <= ny < GRID_N and interior_wall[ny][nx] and not seen_int[ny][nx]:
-                            seen_int[ny][nx] = True
-                            st.append((nx, ny))
-                mean_wx = sum(gx_to_wx(px) + CELL * 0.5 for px, _ in comp) / len(comp)
-                target = wall_int_b if mean_wx < -12.0 else wall_int_a
-                for px, py in comp:
-                    target[py][px] = True
-
-    for gy in range(GRID_N):
-        for gx in range(GRID_N):
-            if perim_wall[gy][gx]:
-                wx = gx_to_wx(gx) + CELL * 0.5
-                if wx < -24.0:
-                    wall_perim_cool[gy][gx] = True
-                else:
-                    wall_perim_warm[gy][gx] = True
-
-    # ── 2. Materials (Stylized Venetian Ascent low-poly palette) ──────────────
+    # ── 2. Stylized Venetian Palette ──────────────────────────────────────────
     vis_mats = {
-        "mat_floor_mid": (0.24, 0.25, 0.27, 1.0, 0.90, 0.04),
-        "mat_floor_a": (0.31, 0.29, 0.25, 1.0, 0.89, 0.03),
-        "mat_floor_b": (0.19, 0.22, 0.26, 1.0, 0.88, 0.05),
-        "mat_floor_site": (0.50, 0.47, 0.30, 1.0, 0.86, 0.04),
-        "mat_floor_elev": (0.34, 0.35, 0.38, 1.0, 0.84, 0.06),
-        "mat_wall_sandstone": (0.71, 0.61, 0.48, 1.0, 0.92, 0.02),
-        "mat_wall_ochre": (0.65, 0.49, 0.36, 1.0, 0.91, 0.02),
-        "mat_wall_canal": (0.45, 0.47, 0.50, 1.0, 0.90, 0.04),
-        "mat_wall_perim": (0.56, 0.50, 0.42, 1.0, 0.92, 0.02),
-        "mat_roof_terracotta": (0.64, 0.26, 0.17, 1.0, 0.82, 0.04),
-        "mat_roof_slate": (0.25, 0.30, 0.36, 1.0, 0.80, 0.08),
-        "mat_crate_teal": (0.11, 0.45, 0.48, 1.0, 0.56, 0.24),
-        "mat_gen_metal": (0.25, 0.30, 0.35, 1.0, 0.50, 0.45),
-        "mat_wood": (0.31, 0.20, 0.12, 1.0, 0.84, 0.04),
-        "mat_gold": (0.82, 0.64, 0.28, 1.0, 0.44, 0.40),
-        "mat_site_line": (0.88, 0.24, 0.28, 1.0, 0.68, 0.06),
-        "mat_island_rock": (0.14, 0.16, 0.20, 1.0, 0.95, 0.02),
-        "mat_water": (0.08, 0.24, 0.34, 0.88, 0.28, 0.15),
+        "mat_floor_mid": (0.27, 0.27, 0.29, 1.0, 0.90, 0.04),
+        "mat_floor_a": (0.36, 0.32, 0.26, 1.0, 0.88, 0.03),
+        "mat_floor_b": (0.19, 0.23, 0.27, 1.0, 0.88, 0.05),
+        "mat_floor_ct": (0.29, 0.30, 0.32, 1.0, 0.88, 0.04),
+        "mat_floor_site": (0.52, 0.49, 0.31, 1.0, 0.85, 0.04),
+        "mat_floor_elev": (0.40, 0.38, 0.36, 1.0, 0.84, 0.05),
+        "mat_wall_sandstone": (0.76, 0.65, 0.51, 1.0, 0.91, 0.02),
+        "mat_wall_plaster": (0.71, 0.56, 0.42, 1.0, 0.90, 0.02),
+        "mat_wall_canal": (0.45, 0.48, 0.52, 1.0, 0.89, 0.04),
+        "mat_wall_trim": (0.85, 0.80, 0.72, 1.0, 0.85, 0.02),
+        "mat_shutter": (0.14, 0.24, 0.27, 1.0, 0.72, 0.08),
+        "mat_roof_terracotta": (0.67, 0.27, 0.17, 1.0, 0.80, 0.04),
+        "mat_roof_slate": (0.24, 0.30, 0.36, 1.0, 0.78, 0.08),
+        "mat_crate_teal": (0.11, 0.47, 0.50, 1.0, 0.52, 0.26),
+        "mat_gen_metal": (0.26, 0.31, 0.37, 1.0, 0.48, 0.48),
+        "mat_wood": (0.33, 0.21, 0.13, 1.0, 0.84, 0.04),
+        "mat_gold": (0.85, 0.67, 0.30, 1.0, 0.42, 0.42),
+        "mat_site_line": (0.90, 0.24, 0.28, 1.0, 0.66, 0.06),
+        "mat_island_rock": (0.14, 0.16, 0.21, 1.0, 0.95, 0.02),
+        "mat_water": (0.07, 0.27, 0.38, 0.90, 0.24, 0.18),
+        "mat_glass": (0.42, 0.70, 0.88, 0.32, 0.18, 0.10),
     }
     col_mats = {
         "COL_PLAYABLE": (0.2, 0.7, 0.4, 1.0, 0.9, 0.0),
@@ -560,12 +553,14 @@ def main() -> None:
     v_fmid = MeshBucket("VIS_floor_mid", "mat_floor_mid")
     v_fa = MeshBucket("VIS_floor_a", "mat_floor_a")
     v_fb = MeshBucket("VIS_floor_b", "mat_floor_b")
+    v_fct = MeshBucket("VIS_floor_ct", "mat_floor_ct")
     v_site = MeshBucket("VIS_floor_site", "mat_floor_site")
     v_elev = MeshBucket("VIS_floor_elev", "mat_floor_elev")
     v_sand = MeshBucket("VIS_wall_sandstone", "mat_wall_sandstone")
-    v_ochre = MeshBucket("VIS_wall_ochre", "mat_wall_ochre")
+    v_plaster = MeshBucket("VIS_wall_plaster", "mat_wall_plaster")
     v_canal = MeshBucket("VIS_wall_canal", "mat_wall_canal")
-    v_perim = MeshBucket("VIS_wall_perim", "mat_wall_perim")
+    v_trim = MeshBucket("VIS_wall_trim", "mat_wall_trim")
+    v_shutter = MeshBucket("VIS_shutter", "mat_shutter")
     v_roof = MeshBucket("VIS_roof_terracotta", "mat_roof_terracotta")
     v_rslate = MeshBucket("VIS_roof_slate", "mat_roof_slate")
     v_crate = MeshBucket("VIS_crate_teal", "mat_crate_teal")
@@ -575,196 +570,284 @@ def main() -> None:
     v_sline = MeshBucket("VIS_site_line", "mat_site_line")
     v_rock = MeshBucket("VIS_island_rock", "mat_island_rock")
     v_water = MeshBucket("VIS_canal_water", "mat_water")
+    v_glass = MeshBucket("VIS_window_glass", "mat_glass")
 
     c_play = MeshBucket("COL_PLAYABLE_floors", "COL_PLAYABLE")
     c_solid = MeshBucket("COL_SOLID_structure", "COL_SOLID")
     c_sky = MeshBucket("COL_SKYBOX_bounds", "COL_SKYBOX")
 
-    # ── 3. Greedy-Meshed Exact Playable Floors ────────────────────────────────
-    # Single clean bottom floor collision slab covering full map base (prevents micro-seams!)
-    c_play.add_box(-HALF, -0.6, -HALF, HALF, 0.0, HALF)
-
-    for mask, bucket in [(floor_mid, v_fmid), (floor_a, v_fa), (floor_b, v_fb)]:
-        for x0, y0, x1, y1 in greedy_mesh_2d(mask):
-            bucket.add_box(gx_to_wx(x0), -0.55, gy_to_wz(y0), gx_to_wx(x1), 0.0, gy_to_wz(y1), skip_bottom=True)
-
-    # Exact A Site & B Site spike plant zones (olive-gold stone pad + crisp crimson edge border)
-    for x0, y0, x1, y1 in greedy_mesh_2d(plant):
-        wx0, wz0, wx1, wz1 = gx_to_wx(x0), gy_to_wz(y0), gx_to_wx(x1), gy_to_wz(y1)
-        v_site.add_box(wx0, 0.0, wz0, wx1, 0.06, wz1, skip_bottom=True)
-
-    # Crisp perimeter stripe around A Site & B Site plant footprints
-    for sx0, sz0, sx1, sz1 in [
-        (40.3, -32.9, 60.5, -20.7),   # A Site
-        (-49.8, -41.7, -33.2, -23.4), # B Site
-    ]:
-        t = 0.28
-        v_sline.add_box(sx0, 0.06, sz0, sx1, 0.11, sz0 + t, skip_bottom=True)
-        v_sline.add_box(sx0, 0.06, sz1 - t, sx1, 0.11, sz1, skip_bottom=True)
-        v_sline.add_box(sx0, 0.06, sz0, sx0 + t, 0.11, sz1, skip_bottom=True)
-        v_sline.add_box(sx1 - t, 0.06, sz0, sx1, 0.11, sz1, skip_bottom=True)
-
-    # ── 4. Greedy-Meshed Real Walls (Interior Villas + Outer Perimeter) ───────
-    # Keep collision.glb lean by merging full wall mask across interior + perimeter cleanly
-    H_INT_A = 6.6
-    H_INT_B = 6.2
-    H_PERIM = 5.4
-
-    for x0, y0, x1, y1 in greedy_mesh_2d(wall_int_a):
-        wx0, wz0, wx1, wz1 = gx_to_wx(x0), gy_to_wz(y0), gx_to_wx(x1), gy_to_wz(y1)
-        v_sand.add_box(wx0, 0.0, wz0, wx1, H_INT_A, wz1, skip_bottom=True)
-        c_solid.add_box(wx0, 0.0, wz0, wx1, H_INT_A, wz1, skip_bottom=True)
-        if (wx1 - wx0) >= 3.5 and (wz1 - wz0) >= 3.5:
-            v_ochre.add_box(wx0 - 0.1, H_INT_A, wz0 - 0.1, wx1 + 0.1, H_INT_A + 0.35, wz1 + 0.1, skip_bottom=True)
-
-    for x0, y0, x1, y1 in greedy_mesh_2d(wall_int_b):
-        wx0, wz0, wx1, wz1 = gx_to_wx(x0), gy_to_wz(y0), gx_to_wx(x1), gy_to_wz(y1)
-        v_canal.add_box(wx0, 0.0, wz0, wx1, H_INT_B, wz1, skip_bottom=True)
-        c_solid.add_box(wx0, 0.0, wz0, wx1, H_INT_B, wz1, skip_bottom=True)
-        if (wx1 - wx0) >= 3.5 and (wz1 - wz0) >= 3.5:
-            v_rslate.add_box(wx0 - 0.1, H_INT_B, wz0 - 0.1, wx1 + 0.1, H_INT_B + 0.35, wz1 + 0.1, skip_bottom=True)
-
-    for x0, y0, x1, y1 in greedy_mesh_2d(wall_perim_warm):
-        wx0, wz0, wx1, wz1 = gx_to_wx(x0), gy_to_wz(y0), gx_to_wx(x1), gy_to_wz(y1)
-        v_perim.add_box(wx0, 0.0, wz0, wx1, H_PERIM, wz1, skip_bottom=True)
-        c_solid.add_box(wx0, 0.0, wz0, wx1, H_PERIM, wz1, skip_bottom=True)
-
-    for x0, y0, x1, y1 in greedy_mesh_2d(wall_perim_cool):
-        wx0, wz0, wx1, wz1 = gx_to_wx(x0), gy_to_wz(y0), gx_to_wx(x1), gy_to_wz(y1)
-        v_canal.add_box(wx0, 0.0, wz0, wx1, H_PERIM, wz1, skip_bottom=True)
-        c_solid.add_box(wx0, 0.0, wz0, wx1, H_PERIM, wz1, skip_bottom=True)
-
-    # ── 5. Real Elevated Decks (A Rafters/Heaven, B Shed Boat Deck, Catwalk) ──
     def add_both(x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, vb: MeshBucket, cb: MeshBucket = c_solid) -> None:
         vb.add_box(x0, y0, z0, x1, y1, z1)
         cb.add_box(x0, y0, z0, x1, y1, z1)
 
-    # A Rafters (Heaven) deck at y = 3.2 m north of A Site, with open Hell underneath (y = 0..2.85)!
-    add_both(40.2, 2.85, -39.2, 60.4, 3.20, -32.8, v_elev, c_play)
-    # Rafters front low parapet railing + support pillars separating Hell
-    add_both(40.2, 3.20, -33.3, 57.5, 4.10, -32.8, v_perim, c_solid)
-    add_both(40.2, 0.0, -33.6, 41.3, 2.85, -32.8, v_perim, c_solid)
-    add_both(51.8, 0.0, -33.6, 52.9, 2.85, -32.8, v_perim, c_solid)
-    # Rafters wooden rafters overhang (skyline visual cue looking from A Main / A Lobby)
-    for rx in (42.5, 46.0, 49.5, 53.0, 56.5, 59.2):
-        v_wood.add_box(rx - 0.18, 6.2, -33.8, rx + 0.18, 6.55, -32.2)
+    # ── 3. Multi-Tier Real-Elevation Greedy-Meshed Playable Floors ────────────
+    # Safety catch-floor below lowest tier so no ray ever falls to infinity
+    c_play.add_box(-HALF, -2.2, -HALF, HALF, -1.6, HALF)
 
+    tiers: List[Tuple[float, MeshBucket]] = [
+        (Y_BOATHOUSE, v_fb),
+        (Y_B_SITE, v_fb),
+        (Y_MID_LOW, v_fmid),
+        (Y_CT_MARKET, v_fct),
+        (Y_A_COURT, v_fa),
+        (Y_GARDEN, v_elev),
+    ]
+    for tier_y, vb in tiers:
+        tmask = [[False] * GRID_N for _ in range(GRID_N)]
+        for gy in range(GRID_N):
+            wz = gy_to_wz(gy) + CELL * 0.5
+            for gx in range(GRID_N):
+                if play[gy][gx]:
+                    wx = gx_to_wx(gx) + CELL * 0.5
+                    if abs(floor_height_at(wx, wz) - tier_y) < 0.05:
+                        tmask[gy][gx] = True
+        for x0, y0, x1, y1 in greedy_mesh_2d(tmask):
+            wx0, wz0, wx1, wz1 = gx_to_wx(x0), gy_to_wz(y0), gx_to_wx(x1), gy_to_wz(y1)
+            vb.add_box(wx0, -1.6, wz0, wx1, tier_y, wz1, skip_bottom=True)
+            c_play.add_box(wx0, -1.6, wz0, wx1, tier_y, wz1, skip_bottom=True)
+
+    # Connecting architectural ramps/stairs between elevation tiers!
+    ramps_z = [
+        # B Main dropping into sunken B Site
+        (-36.5, -27.5, -21.2, Y_B_SITE, -16.8, Y_MID_LOW, -1.0),
+        # Attacker Spawn rising to A Lobby
+        (24.0, 36.0, 36.8, Y_MID_LOW, 32.0, Y_A_COURT, -1.0),
+        # Mid Top rising from Attacker side
+        (8.0, 19.5, 31.8, Y_MID_LOW, 27.5, Y_A_COURT, -1.0),
+        # Mid Bottom rising to Defender Spawn / Pizza
+        (-4.5, 5.5, -17.0, Y_MID_LOW, -21.5, Y_CT_MARKET, -1.0),
+        # A Tree stepping up to A Garden
+        (23.5, 32.5, -19.0, Y_A_COURT, -23.0, Y_GARDEN, -1.0),
+        # A Garden rising up to A Window / Rafters (Heaven)
+        (23.0, 29.0, -31.5, Y_GARDEN, -38.5, Y_RAFTERS, Y_CT_MARKET),
+    ]
+    for x0, x1, zl, yl, zh, yh, yb in ramps_z:
+        v_trim.add_ramp_z(x0, x1, zl, yl, zh, yh, yb)
+        c_play.add_ramp_z(x0, x1, zl, yl, zh, yh, yb)
+
+    ramps_x = [
+        # B Stairs / Logs dropping from Market/CT (2.1m) down into sunken B Site (0.0m)
+        (-28.0, Y_B_SITE, -20.5, Y_CT_MARKET, -35.5, -24.0, -1.0),
+        # B Site dropping into Boat House (-0.8m)
+        (-52.0, Y_BOATHOUSE, -49.2, Y_B_SITE, -39.5, -26.5, -1.6),
+        # Mid Courtyard stepping up to Mid Catwalk (+1.2m -> +3.0m)
+        (3.2, Y_MID_LOW, 7.2, Y_A_COURT, -6.5, 5.5, -1.0),
+        # Defender Spawn stepping east up toward A Rafters ramp
+        (17.5, Y_CT_MARKET, 27.5, Y_RAFTERS, -48.5, -42.5, -1.0),
+    ]
+    for xl, yl, xh, yh, z0, z1, yb in ramps_x:
+        v_trim.add_ramp_x(xl, yl, xh, yh, z0, z1, yb)
+        c_play.add_ramp_x(xl, yl, xh, yh, z0, z1, yb)
+
+    # Exact A Site (y = 3.00) & B Site (y = 0.00) plant zone pads & crisp border stripe
+    for x0, y0, x1, y1 in greedy_mesh_2d(plant):
+        wx0, wz0, wx1, wz1 = gx_to_wx(x0), gy_to_wz(y0), gx_to_wx(x1), gy_to_wz(y1)
+        py = Y_A_COURT if (wx0 + wx1) * 0.5 > 0 else Y_B_SITE
+        v_site.add_box(wx0, py, wz0, wx1, py + 0.06, wz1, skip_bottom=True)
+
+    for sx0, sz0, sx1, sz1, sy in [
+        (40.3, -32.9, 60.5, -20.7, Y_A_COURT + 0.06),
+        (-49.8, -41.7, -33.2, -23.4, Y_B_SITE + 0.06),
+    ]:
+        t = 0.30
+        v_sline.add_box(sx0, sy, sz0, sx1, sy + 0.06, sz0 + t, skip_bottom=True)
+        v_sline.add_box(sx0, sy, sz1 - t, sx1, sy + 0.06, sz1, skip_bottom=True)
+        v_sline.add_box(sx0, sy, sz0, sx0 + t, sy + 0.06, sz1, skip_bottom=True)
+        v_sline.add_box(sx1 - t, sy, sz0, sx1, sy + 0.06, sz1, skip_bottom=True)
+
+    # ── 4. Cohesive Interior Villas & Realistic Varying Wall Heights ──────────
+    seen_int = [[False] * GRID_N for _ in range(GRID_N)]
+    villa_id = [[-1] * GRID_N for _ in range(GRID_N)]
+    villa_meta: List[Tuple[float, float, float, MeshBucket]] = []
+
+    for gy in range(GRID_N):
+        for gx in range(GRID_N):
+            if interior_wall[gy][gx] and not seen_int[gy][gx]:
+                vid = len(villa_meta)
+                comp = []
+                st = [(gx, gy)]
+                seen_int[gy][gx] = True
+                while st:
+                    cx, cy = st.pop()
+                    comp.append((cx, cy))
+                    villa_id[cy][cx] = vid
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        nx, ny = cx + dx, cy + dy
+                        if 0 <= nx < GRID_N and 0 <= ny < GRID_N and interior_wall[ny][nx] and not seen_int[ny][nx]:
+                            seen_int[ny][nx] = True
+                            st.append((nx, ny))
+                mean_x = sum(gx_to_wx(px) + CELL * 0.5 for px, _ in comp) / len(comp)
+                mean_z = sum(gy_to_wz(py) + CELL * 0.5 for _, py in comp) / len(comp)
+                # Assign distinct realistic wall top height & material per Ascent building block
+                if mean_x < -11.0 and mean_z < -30.0:
+                    top_y, mat_b = 8.4, v_canal       # B CT / Market north villa
+                elif mean_x < -11.0:
+                    top_y, mat_b = 7.8, v_canal       # B Main / Tiles large villa
+                elif mean_x > 26.0 and mean_z < -16.0:
+                    top_y, mat_b = 9.4, v_plaster     # A Tree-to-Site / Garden divider wall
+                elif mean_x > 18.0:
+                    top_y, mat_b = 9.2, v_sand        # A Main / Catwalk sunlit villa
+                elif mean_z < -12.0:
+                    top_y, mat_b = 9.8, v_sand        # Central Pizza / Garden villa (hosts belltower)
+                else:
+                    top_y, mat_b = 8.0, v_plaster     # South Mid Top piazza block
+                villa_meta.append((mean_x, mean_z, top_y, mat_b))
+
+    for vid, (mx, mz, top_y, mat_b) in enumerate(villa_meta):
+        vmask = [[villa_id[y][x] == vid for x in range(GRID_N)] for y in range(GRID_N)]
+        for x0, y0, x1, y1 in greedy_mesh_2d(vmask):
+            wx0, wz0, wx1, wz1 = gx_to_wx(x0), gy_to_wz(y0), gx_to_wx(x1), gy_to_wz(y1)
+            mat_b.add_box(wx0, -1.6, wz0, wx1, top_y, wz1, skip_bottom=True)
+            c_solid.add_box(wx0, -1.6, wz0, wx1, top_y, wz1, skip_bottom=True)
+            # Crisp stone cornice ledge at top & mid-story horizontal trim band (visual aim cues!)
+            if (wx1 - wx0) >= 3.0 and (wz1 - wz0) >= 3.0:
+                v_trim.add_box(wx0 - 0.14, top_y, wz0 - 0.14, wx1 + 0.14, top_y + 0.34, wz1 + 0.14, skip_bottom=True)
+                v_trim.add_box(wx0 - 0.08, top_y - 2.6, wz0 - 0.08, wx1 + 0.08, top_y - 2.38, wz1 + 0.08, skip_bottom=True)
+
+    # Outer perimeter walls stepping naturally with neighboring floor elevation!
+    perim_warm = [[False] * GRID_N for _ in range(GRID_N)]
+    perim_cool = [[False] * GRID_N for _ in range(GRID_N)]
+    for gy in range(GRID_N):
+        for gx in range(GRID_N):
+            if perim_wall[gy][gx]:
+                wx = gx_to_wx(gx) + CELL * 0.5
+                if wx < -22.0:
+                    perim_cool[gy][gx] = True
+                else:
+                    perim_warm[gy][gx] = True
+
+    for mask, vb, h_rel in [(perim_warm, v_sand, 5.2), (perim_cool, v_canal, 5.0)]:
+        for x0, y0, x1, y1 in greedy_mesh_2d(mask):
+            wx0, wz0, wx1, wz1 = gx_to_wx(x0), gy_to_wz(y0), gx_to_wx(x1), gy_to_wz(y1)
+            base_y = floor_height_at(0.5 * (wx0 + wx1), 0.5 * (wz0 + wz1))
+            top_y = base_y + h_rel
+            vb.add_box(wx0, -1.6, wz0, wx1, top_y, wz1, skip_bottom=True)
+            c_solid.add_box(wx0, -1.6, wz0, wx1, top_y, wz1, skip_bottom=True)
+            if (wx1 - wx0) >= 4.0 or (wz1 - wz0) >= 4.0:
+                v_trim.add_box(wx0 - 0.08, top_y, wz0 - 0.08, wx1 + 0.08, top_y + 0.24, wz1 + 0.08, skip_bottom=True)
+
+    # Venetian shuttered window accents along major courtyard sightlines (visual aim landmarks!)
+    add_facade_windows(v_shutter, v_trim, "z", -28.6, -28.0, -6.0, Y_B_SITE + 2.0, out_sign=-1.0)
+    add_facade_windows(v_shutter, v_trim, "z", 5.4, -14.0, 12.0, Y_MID_LOW + 1.4, out_sign=-1.0)
+    add_facade_windows(v_shutter, v_trim, "x", 28.6, -34.0, -14.0, Y_A_COURT + 1.5, out_sign=1.0)
+    add_facade_windows(v_shutter, v_trim, "x", 15.2, -8.0, 14.0, Y_A_COURT + 1.2, out_sign=-1.0)
+    add_facade_windows(v_shutter, v_trim, "z", -12.5, 22.0, 44.0, Y_A_COURT + 1.2, out_sign=-1.0)
+
+    # ── 5. Real Elevated A Rafters (Heaven) & Open A Hell + B Boat Shed ───────
+    # A Rafters deck (+6.20 m) above A Hell (+3.00 m) — open underneath!
+    add_both(40.2, Y_RAFTERS - 0.35, -39.2, 60.4, Y_RAFTERS, -32.8, v_elev, c_play)
+    # Rafters parapet railing & support columns
+    add_both(40.2, Y_RAFTERS, -33.3, 57.4, Y_RAFTERS + 0.95, -32.8, v_trim, c_solid)
+    add_both(40.2, Y_A_COURT, -33.6, 41.3, Y_RAFTERS - 0.35, -32.8, v_trim, c_solid)
+    add_both(51.8, Y_A_COURT, -33.6, 52.9, Y_RAFTERS - 0.35, -32.8, v_trim, c_solid)
+    # Iconic A Heaven roof rafters (signature wooden beams overhead!)
+    for rx in (42.2, 45.4, 48.6, 51.8, 55.0, 58.2):
+        v_wood.add_box(rx - 0.18, Y_RAFTERS + 3.0, -34.2, rx + 0.18, Y_RAFTERS + 3.35, -32.1)
     # A Window elevated landing connecting Garden/CT to Rafters
-    add_both(27.5, 2.85, -39.2, 40.2, 3.20, -33.6, v_elev, c_play)
+    add_both(27.5, Y_RAFTERS - 0.35, -39.2, 40.2, Y_RAFTERS, -33.6, v_elev, c_play)
+    # Framed glass window sill looking into A Garden/Site
+    v_wood.add_box(27.5, Y_RAFTERS + 2.4, -34.0, 40.2, Y_RAFTERS + 3.2, -33.4)
 
-    # B Lane / Boat Shed deck (right/east side of B Site plant pad, matching official minimap boat!)
-    add_both(-33.1, 0.0, -38.4, -28.4, 0.35, -24.0, v_wood, c_play)
-    # Iconic low-poly wooden gondola/boat resting inside B Shed
-    v_wood.add_box(-30.9, 0.35, -34.2, -29.2, 1.35, -27.2)
-    v_ochre.add_box(-30.6, 1.35, -32.0, -29.5, 1.75, -29.0)
-    c_solid.add_box(-30.9, 0.35, -34.2, -29.2, 1.35, -27.2)
-    # B Shed roof beams & open side pillars (leaves B Lane traversable & shootable)
-    add_both(-33.1, 3.6, -38.4, -28.2, 4.1, -24.0, v_rslate, c_solid)
-    v_rslate.add_gable_roof(-33.3, -38.6, -28.0, -23.8, 4.1, 5.6, ridge_along="z")
+    # B Lane / Boat Shed (east of sunken B Site, y = 0.0 -> 0.35m wooden dock)
+    add_both(-33.1, Y_B_SITE, -38.4, -28.4, Y_B_SITE + 0.35, -24.0, v_wood, c_play)
+    v_wood.add_box(-31.0, Y_B_SITE + 0.35, -34.5, -29.1, Y_B_SITE + 1.35, -27.0)
+    v_plaster.add_box(-30.6, Y_B_SITE + 1.35, -32.2, -29.5, Y_B_SITE + 1.80, -28.8)
+    c_solid.add_box(-31.0, Y_B_SITE + 0.35, -34.5, -29.1, Y_B_SITE + 1.35, -27.0)
+    add_both(-33.1, Y_B_SITE + 3.7, -38.4, -28.2, Y_B_SITE + 4.2, -24.0, v_rslate, c_solid)
+    v_rslate.add_gable_roof(-33.3, -38.6, -28.0, -23.8, Y_B_SITE + 4.2, Y_B_SITE + 5.7, ridge_along="z")
 
-    # ── 6. Exact Official A Site & B Site Cover Crates ────────────────────────
-    # A Site Generator (long dark-steel transformer housing at exact minimap bbox)
-    add_both(43.39, 0.0, -28.74, 45.20, 2.65, -23.16, v_gen, c_solid)
-    v_gold.add_box(43.65, 2.65, -27.8, 44.95, 3.05, -24.2)
-    # A Site Dice / double Radianite crate stack (center of A Site)
-    add_both(51.48, 0.0, -27.76, 53.30, 2.50, -25.80, v_crate, c_solid)
-    add_both(53.30, 0.0, -27.45, 54.97, 1.48, -25.67, v_crate, c_solid)
-    # A Site back-right Rafters corner crate
-    add_both(57.34, 0.0, -32.92, 59.99, 1.85, -31.11, v_crate, c_solid)
-    # A Site front-right crate
-    add_both(58.18, 0.0, -22.88, 59.99, 1.55, -21.07, v_crate, c_solid)
+    # Iconic B Main transparent window glass detail overlooking B Lobby (visual)
+    v_glass.add_box(-33.2, Y_MID_LOW + 1.4, -6.2, -32.9, Y_MID_LOW + 3.2, -1.8)
+    v_wood.add_box(-33.3, Y_MID_LOW + 1.2, -6.4, -32.8, Y_MID_LOW + 1.4, -1.6)
+    v_wood.add_box(-33.3, Y_MID_LOW + 3.2, -6.4, -32.8, Y_MID_LOW + 3.45, -1.6)
 
-    # B Site central iconic diamond Radianite crate stack
-    v_crate.add_rotated_box(-42.15, -30.95, 2.15, 2.15, 0.0, 2.55, math.pi * 0.25)
-    c_solid.add_rotated_box(-42.15, -30.95, 2.15, 2.15, 0.0, 2.55, math.pi * 0.25)
-    add_both(-43.1, 0.0, -32.7, -41.5, 1.45, -31.4, v_crate, c_solid)
-    # B Site north back-site crate (near CT/Boathouse)
-    add_both(-40.32, 0.0, -41.57, -38.50, 1.65, -40.04, v_crate, c_solid)
-    # B Site south-east corner crate near B Main lane
-    add_both(-35.16, 0.0, -25.81, -33.48, 1.55, -23.72, v_crate, c_solid)
+    # ── 6. Exact Official A Site & B Site Cover Crates (at real elevations!) ──
+    # A Site (base y = Y_A_COURT = 3.00 m)
+    add_both(43.39, Y_A_COURT, -28.74, 45.20, Y_A_COURT + 2.65, -23.16, v_gen, c_solid)
+    v_gold.add_box(43.65, Y_A_COURT + 2.65, -27.8, 44.95, Y_A_COURT + 3.08, -24.2)
+    add_both(51.48, Y_A_COURT, -27.76, 53.30, Y_A_COURT + 2.50, -25.80, v_crate, c_solid)
+    add_both(53.30, Y_A_COURT, -27.45, 54.97, Y_A_COURT + 1.48, -25.67, v_crate, c_solid)
+    add_both(57.34, Y_A_COURT, -32.92, 59.99, Y_A_COURT + 1.85, -31.11, v_crate, c_solid)
+    add_both(58.18, Y_A_COURT, -22.88, 59.99, Y_A_COURT + 1.55, -21.07, v_crate, c_solid)
 
-    # Mid & Spawn signature props
-    # Mid Courtyard stone plaza accent ring & low crate
-    add_both(-4.2, 0.0, -10.8, -2.5, 1.45, -9.2, v_crate, c_solid)
-    add_both(-0.5, 0.0, 7.6, 1.4, 1.55, 9.2, v_crate, c_solid)
-    # Mid Catwalk parapet wall accent
-    v_sand.add_box(5.6, 0.0, -4.0, 6.2, 0.9, 4.5)
-    # Iconic south-west Attacker Spawn octagon fountain landmark (visible on official minimap!)
-    v_ochre.add_oct_prism(-19.0, 49.4, 2.1, 0.0, 1.1)
-    v_gold.add_oct_prism(-19.0, 49.4, 0.55, 1.1, 3.2)
-    c_solid.add_box(-20.8, 0.0, 47.6, -17.2, 1.1, 51.2)
-    # B Lobby box & Attacker A-side box
-    add_both(22.2, 0.0, 39.2, 24.4, 1.9, 41.4, v_crate, c_solid)
-    add_both(-38.6, 0.0, 6.6, -35.8, 1.8, 9.8, v_crate, c_solid)
+    # B Site (base y = Y_B_SITE = 0.00 m)
+    v_crate.add_rotated_box(-42.15, -30.95, 2.15, 2.15, Y_B_SITE, Y_B_SITE + 2.55, math.pi * 0.25)
+    c_solid.add_rotated_box(-42.15, -30.95, 2.15, 2.15, Y_B_SITE, Y_B_SITE + 2.55, math.pi * 0.25)
+    add_both(-43.1, Y_B_SITE, -32.7, -41.5, Y_B_SITE + 1.45, -31.4, v_crate, c_solid)
+    add_both(-40.32, Y_B_SITE, -41.57, -38.50, Y_B_SITE + 1.65, -40.04, v_crate, c_solid)
+    add_both(-35.16, Y_B_SITE, -25.81, -33.48, Y_B_SITE + 1.55, -23.72, v_crate, c_solid)
+
+    # Mid & Spawn signature cover
+    add_both(-4.2, Y_MID_LOW, -10.8, -2.5, Y_MID_LOW + 1.45, -9.2, v_crate, c_solid)
+    add_both(-0.5, Y_MID_LOW, 7.6, 1.4, Y_MID_LOW + 1.55, 9.2, v_crate, c_solid)
+    # Catwalk stone balustrade overlooking lower Mid Courtyard
+    v_trim.add_box(5.7, Y_MID_LOW, -8.2, 6.2, Y_A_COURT + 0.55, 5.2)
+    # Iconic Attacker Spawn SW octagon fountain
+    v_trim.add_oct_prism(-19.0, 49.4, 2.2, Y_MID_LOW, Y_MID_LOW + 1.05)
+    v_water.add_oct_prism(-19.0, 49.4, 1.75, Y_MID_LOW + 0.95, Y_MID_LOW + 1.08)
+    v_gold.add_oct_prism(-19.0, 49.4, 0.52, Y_MID_LOW + 1.05, Y_MID_LOW + 3.2)
+    c_solid.add_box(-20.8, Y_MID_LOW, 47.6, -17.2, Y_MID_LOW + 1.1, 51.2)
+    # Lobby boxes
+    add_both(22.2, Y_MID_LOW, 39.2, 24.4, Y_MID_LOW + 1.9, 41.4, v_crate, c_solid)
+    add_both(-38.6, Y_MID_LOW, 6.6, -35.8, Y_MID_LOW + 1.8, 9.8, v_crate, c_solid)
 
     # ── 7. Iconic Roof Overhangs & Doorway Lintels (Sites & Lobbies OPEN SKY) ─
-    # A Tree roof (leaves doors open y=0..3.4m)
-    add_both(25.2, 4.2, -19.2, 34.4, 4.7, -10.0, v_wood, c_solid)
-    v_roof.add_gable_roof(24.8, -19.6, 34.8, -9.6, 4.7, 6.7, ridge_along="x")
-    # Mid Market roof (classic enclosed interior connecting Mid -> B Site)
-    add_both(-13.8, 4.2, -33.6, -2.6, 4.7, -21.8, v_rslate, c_solid)
-    v_roof.add_gable_roof(-14.2, -34.0, -2.2, -21.4, 4.7, 6.9, ridge_along="z")
-    # B Boat House roof (far west behind B Site)
-    add_both(-59.8, 4.0, -40.2, -50.2, 4.5, -24.8, v_rslate, c_solid)
-    v_rslate.add_gable_roof(-60.2, -40.6, -49.8, -24.4, 4.5, 6.8, ridge_along="z")
-    # A Main choke archway lintel (y = 3.8..5.6m — low arcs/bounces pass under, high arcs soar over!)
-    add_both(46.6, 3.8, -14.2, 53.0, 5.4, -10.2, v_sand, c_solid)
-    v_gold.add_box(46.4, 5.4, -12.6, 53.2, 5.8, -12.1)
-    # B Main choke archway lintel
-    add_both(-36.2, 3.7, -19.4, -27.2, 5.2, -16.0, v_canal, c_solid)
+    # A Tree roof & terracotta gable (over Y_A_COURT = 3.0m)
+    add_both(25.2, Y_A_COURT + 4.1, -19.2, 34.4, Y_A_COURT + 4.6, -10.0, v_wood, c_solid)
+    v_roof.add_gable_roof(24.6, -19.6, 35.0, -9.6, Y_A_COURT + 4.6, Y_A_COURT + 6.5, ridge_along="x")
+    # Mid Market roof (over Y_CT_MARKET = 2.1m)
+    add_both(-13.8, Y_CT_MARKET + 4.0, -33.6, -2.6, Y_CT_MARKET + 4.5, -21.8, v_rslate, c_solid)
+    v_roof.add_gable_roof(-14.2, -34.0, -2.2, -21.4, Y_CT_MARKET + 4.5, Y_CT_MARKET + 6.6, ridge_along="z")
+    # B Boat House roof (over Y_BOATHOUSE = -0.8m)
+    add_both(-59.8, Y_BOATHOUSE + 4.2, -40.2, -50.2, Y_BOATHOUSE + 4.7, -24.8, v_rslate, c_solid)
+    v_rslate.add_gable_roof(-60.2, -40.6, -49.8, -24.4, Y_BOATHOUSE + 4.7, Y_BOATHOUSE + 6.9, ridge_along="z")
+    # A Main entrance archway lintel (leaves y = 3.0..6.8m clear underneath)
+    add_both(46.6, Y_A_COURT + 3.8, -14.2, 53.0, Y_A_COURT + 5.2, -10.2, v_sand, c_solid)
+    v_trim.add_box(46.3, Y_A_COURT + 5.2, -14.4, 53.3, Y_A_COURT + 5.6, -10.0)
+    # B Main entrance archway lintel (leaves y = 1.2..4.9m clear underneath)
+    add_both(-36.2, Y_MID_LOW + 3.7, -19.4, -27.2, Y_MID_LOW + 5.1, -16.0, v_canal, c_solid)
 
-    # ── 8. Iconic Venetian Roofs & Skyline Aim Landmarks (on solid villas!) ───
+    # ── 8. Authentic Venetian Pitched Roofs & Central Clock/Belltower ─────────
     villa_roofs = [
-        # (x0, z0, x1, z1, y_base, y_peak, ridge, bucket)
-        (-16.0, -43.0, -3.5, -34.0, H_INT_B + 0.35, H_INT_B + 3.0, "x", v_roof),   # B CT villa
-        (8.0, -38.0, 21.5, -18.0, H_INT_A + 0.35, H_INT_A + 3.6, "z", v_roof),     # Central Pizza/Garden villa
-        (-28.0, -23.0, -10.5, -8.0, H_INT_B + 0.35, H_INT_B + 3.2, "x", v_rslate), # B Main / Link villa
-        (21.5, -6.5, 37.5, 11.5, H_INT_A + 0.35, H_INT_A + 3.4, "z", v_roof),      # A Main / Catwalk villa
-        (-14.5, 11.0, 12.0, 29.0, H_INT_A + 0.35, H_INT_A + 3.8, "x", v_roof),     # South Mid Top piazza villa
+        (-16.0, -43.0, -3.5, -34.0, 8.74, 11.2, "x", v_roof),
+        (8.0, -38.0, 21.5, -18.0, 10.14, 13.4, "z", v_roof),
+        (-28.0, -23.0, -10.5, -8.0, 8.14, 10.8, "x", v_rslate),
+        (21.5, -6.5, 37.5, 11.5, 9.54, 12.6, "z", v_roof),
+        (-14.5, 11.0, 12.0, 29.0, 8.34, 11.4, "x", v_roof),
     ]
     for rx0, rz0, rx1, rz1, yb, yp, ridge, rb in villa_roofs:
         rb.add_gable_roof(rx0, rz0, rx1, rz1, yb, yp, ridge_along=ridge)
         c_solid.add_gable_roof(rx0, rz0, rx1, rz1, yb, yp, ridge_along=ridge)
 
-    # Central Iconic Ascent Belltower / Clocktower (visible from A, Mid, and B Aim Views!)
-    add_both(12.2, H_INT_A, -31.0, 18.8, 17.8, -24.4, v_ochre, c_solid)
-    v_sand.add_box(11.7, 13.0, -31.5, 19.3, 13.7, -23.9)
-    v_sand.add_box(11.7, 17.4, -31.5, 19.3, 18.2, -23.9)
-    # 4-sided gold clock dials
-    v_gold.add_box(14.0, 14.4, -24.4, 17.0, 16.7, -24.1)
-    v_gold.add_box(14.0, 14.4, -31.3, 17.0, 16.7, -31.0)
-    v_gold.add_box(18.8, 14.4, -29.2, 19.1, 16.7, -26.2)
-    v_gold.add_box(11.9, 14.4, -29.2, 12.2, 16.7, -26.2)
-    v_roof.add_pyramid(11.5, -31.7, 19.5, -23.7, 18.2, 23.6)
-    c_solid.add_pyramid(11.5, -31.7, 19.5, -23.7, 18.2, 23.6)
-    v_gold.add_box(15.32, 23.4, -27.88, 15.68, 26.2, -27.52)  # spire needle
-    v_gold.add_box(14.3, 24.8, -27.82, 16.7, 25.12, -27.58)  # crossbeam cue
+    # Iconic Central Ascent Belltower / Clocktower (North-Mid Pizza/Garden block)
+    add_both(12.2, 9.8, -31.0, 18.8, 20.6, -24.4, v_plaster, c_solid)
+    v_trim.add_box(11.7, 15.6, -31.5, 19.3, 16.3, -23.9)
+    v_trim.add_box(11.7, 20.2, -31.5, 19.3, 21.0, -23.9)
+    for dx0, dz0, dx1, dz1 in [
+        (14.0, -24.4, 17.0, -24.1),
+        (14.0, -31.3, 17.0, -31.0),
+        (18.8, -29.2, 19.1, -26.2),
+        (11.9, -29.2, 12.2, -26.2),
+    ]:
+        v_gold.add_box(dx0, 17.1, dz0, dx1, 19.4, dz1)
+    v_roof.add_pyramid(11.5, -31.7, 19.5, -23.7, 21.0, 26.2)
+    c_solid.add_pyramid(11.5, -31.7, 19.5, -23.7, 21.0, 26.2)
+    v_gold.add_box(15.32, 26.0, -27.88, 15.68, 28.8, -27.52)
+    v_gold.add_box(14.3, 27.4, -27.82, 16.7, 27.72, -27.58)
 
-    # A-Side Villa Belfry landmark (A Main / Catwalk block)
-    add_both(27.0, H_INT_A, 0.5, 32.5, 13.2, 6.0, v_sand, c_solid)
-    v_roof.add_pyramid(26.5, 0.0, 33.0, 6.5, 13.2, 16.8)
-    c_solid.add_pyramid(26.5, 0.0, 33.0, 6.5, 13.2, 16.8)
+    # Low wooden pergola beams in Mid Courtyard & A Lobby (classic subtle Italian flavor)
+    for pz in (-5.0, -2.5, 0.0, 2.5):
+        v_wood.add_box(24.0, Y_A_COURT + 3.6, 12.0 + pz, 28.5, Y_A_COURT + 3.82, 12.25 + pz)
 
-    # B-Side Canal Watchtower landmark (B Main / Mid Link block)
-    add_both(-23.5, H_INT_B, -18.5, -18.0, 12.8, -13.0, v_canal, c_solid)
-    v_rslate.add_pyramid(-24.0, -19.0, -17.5, -12.5, 12.8, 16.4)
-    c_solid.add_pyramid(-24.0, -19.0, -17.5, -12.5, 12.8, 16.4)
+    # ── 9. Floating Venetian Sky-Island Base & Canal Water (visual ONLY) ──────
+    v_rock.add_box(-64.5, -2.8, -68.5, 68.5, -1.6, 69.5, skip_bottom=True)
+    v_rock.add_tapered_skirt(-64.5, -68.5, 68.5, 69.5, -2.8, -13.5, 19.0)
+    v_water.add_box(-64.0, -1.55, -49.0, -50.2, -1.15, -14.0, skip_bottom=True)
 
-    # South Piazza Turret (between Mid & Attacker Spawn — landmark for defenders)
-    add_both(-4.5, H_INT_A, 17.5, 1.5, 12.2, 23.5, v_ochre, c_solid)
-    v_roof.add_pyramid(-5.0, 17.0, 2.0, 24.0, 12.2, 15.6)
-    c_solid.add_pyramid(-5.0, 17.0, 2.0, 24.0, 12.2, 15.6)
+    # ── 10. Invisible COL_SKYBOX Clip Ceiling & Bounds (collision ONLY) ───────
+    c_sky.add_box_inward(-HALF - 0.5, -2.5, -HALF - 0.5, HALF + 0.5, SKYBOX_Y, HALF + 0.5)
 
-    # ── 9. Floating Venetian Sky-Island Base (visual ONLY — 0 collision tris) ─
-    v_rock.add_box(-64.0, -1.6, -68.0, 68.0, -0.55, 69.0, skip_bottom=True)
-    v_rock.add_tapered_skirt(-64.0, -68.0, 68.0, 69.0, -1.6, -11.5, 18.0)
-    # Shimmering Venetian canal strip visible along B Boathouse west edge
-    v_water.add_box(-63.5, -0.52, -48.0, -50.0, -0.18, -14.0, skip_bottom=True)
-
-    # ── 10. Invisible Skybox Clip Ceiling & Outer Bounds (collision ONLY) ─────
-    c_sky.add_box_inward(-HALF - 0.5, -1.5, -HALF - 0.5, HALF + 0.5, SKYBOX_Y, HALF + 0.5)
-
-    # ── 11. Official 22 Callouts (exact rotated world positions) ──────────────
+    # ── 11. Official 22 Callouts at Real Elevations ───────────────────────────
     callouts = []
     maps_json_path = SCRATCH_VAPI / "maps.json"
     if maps_json_path.exists():
@@ -777,14 +860,14 @@ def main() -> None:
             u, v = 1.0 - v0, u0
             wx = round((u - 0.5) * WORLD_SIZE, 2)
             wz = round((v - 0.5) * WORLD_SIZE, 2)
-            wy = 3.2 if c["regionName"] in ("Rafters", "Window") else 0.0
+            wy = Y_RAFTERS if c["regionName"] in ("Rafters", "Window") else floor_height_at(wx, wz)
             callouts.append({
                 "region": c["regionName"],
                 "super_region": c["superRegionName"],
-                "position": [wx, wy, wz],
+                "position": [wx, round(wy, 2), wz],
             })
 
-    # ── 12. 30 Real Repeatable Standing Anchors (auto-verified open floor!) ───
+    # ── 12. 30 Standing Anchors at Exact Real Floor Elevations ────────────────
     def is_clear_floor(wx: float, wz: float, margin_cells: int = 1) -> bool:
         gx = int((wx + HALF) / CELL)
         gy = int((wz + HALF) / CELL)
@@ -795,64 +878,59 @@ def main() -> None:
                     return False
         return True
 
-    def snap_to_open_floor(wx: float, wz: float, y: float) -> Tuple[float, float, float]:
+    def snap_xy(wx: float, wz: float) -> Tuple[float, float]:
         if is_clear_floor(wx, wz, 1):
-            return (round(wx, 2), y, round(wz, 2))
+            return (round(wx, 2), round(wz, 2))
         for rad in range(1, 10):
             for ang_i in range(16):
                 ang = 2 * math.pi * ang_i / 16
                 tx = wx + math.cos(ang) * rad * CELL
                 tz = wz + math.sin(ang) * rad * CELL
                 if is_clear_floor(tx, tz, 1):
-                    return (round(tx, 2), y, round(tz, 2))
-        raise RuntimeError(f"Could not find open floor near ({wx}, {wz})")
+                    return (round(tx, 2), round(tz, 2))
+        raise RuntimeError(f"Could not snap ({wx}, {wz})")
 
     raw_spots = [
-        # ── A Side Attack ──
-        ("atk-a-lobby-orb", "A Lobby Corner", "A Lobby", "attack", (33.5, 0.0, 17.5), True, "Open-sky A Lobby corner behind the main villa for A Site post-plant mollies and recon bolts."),
-        ("atk-a-lobby-back", "A Lobby South Wall", "A Lobby", "attack", (35.5, 0.0, 24.5), True, "Deep A Lobby anchor lining up high arcs over the A Main entrance."),
-        ("atk-a-lobby-mid", "A Lobby Arch", "A Lobby", "attack", (36.8, 0.0, 6.5), True, "North pocket of A Lobby right before entering A Main."),
-        ("atk-a-main-entry", "A Main Choke", "A Main", "attack", (48.0, 0.0, -5.0), True, "Center-lane A Main staging spot facing Generator, Dice, and Rafters."),
-        ("atk-a-main-left", "A Main Left Wall", "A Main", "attack", (39.5, 0.0, -3.5), True, "Tucked against the west A Main wall for safe bank shots onto A Site."),
-        ("atk-a-main-front", "A Main Doorframe", "A Main", "attack", (53.5, 0.0, -14.5), True, "Close doorway anchor on the east side of A Main overlooking A Site."),
-        ("atk-a-wine", "A Wine Deep Cubby", "A Wine", "attack", (61.5, 0.0, -2.0), True, "Iconic far-east Wine pocket for sneaky post-plant and anti-clear lineups."),
-        # ── Mid Attack / Both ──
-        ("atk-mid-top", "Mid Top Corner", "Mid Top", "attack", (16.8, 0.0, 23.0), True, "Classic Mid Top post-plant & Sova recon position under open sky."),
-        ("atk-mid-catwalk", "Mid Catwalk Lip", "Mid Catwalk", "attack", (12.8, 0.0, 3.5), True, "Elevated Mid Catwalk anchor looking into A Tree, Market, and A Site."),
-        ("atk-mid-cubby", "Mid Cubby Box", "Mid Cubby", "attack", (22.8, 0.0, -5.5), True, "Outside A Tree entrance tucked safely inside Mid Cubby."),
-        ("atk-mid-courtyard", "Mid Courtyard Pillar", "Mid Courtyard", "both", (1.8, 0.0, -1.0), True, "Central Mid Courtyard plaza with cross-map reach to both A and B."),
-        ("atk-mid-link", "Mid Tiles (Link)", "Mid Link", "attack", (-16.0, 0.0, 2.0), True, "Tiles connector between Mid Courtyard and B Lobby for split-execute utility."),
-        # ── B Side Attack ──
-        ("atk-b-lobby-north", "B Lobby Window Wall", "B Lobby", "attack", (-29.5, 0.0, 8.5), True, "Prime open-sky B Lobby anchor for high-arc B Site post-plant mollies."),
-        ("atk-b-lobby-corner", "B Lobby South Corner", "B Lobby", "attack", (-25.5, 0.0, 24.5), True, "Deep safe B Lobby corner with full sightline over the B Main villa."),
-        ("atk-b-main-entry", "B Main Lane Back", "B Main", "attack", (-36.0, 0.0, -4.5), True, "B Main corridor anchor before the choke for Sova 1- and 2-bounce arrows."),
-        ("atk-b-main-choke", "B Main Choke Cubby", "B Main", "attack", (-26.5, 0.0, -12.5), True, "Right-side pocket inside B Main staging for B Site & Market clears."),
-        ("atk-spawn-fountain", "Attacker Spawn Plaza", "Attacker Spawn", "attack", (-9.5, 0.0, 41.0), True, "Open-sky spawn anchor for early-round cross-map Sova info darts."),
-        # ── A Side Defense ──
-        ("def-a-rafters", "A Rafters (Heaven)", "A Rafters", "defense", (49.5, 3.2, -36.0), True, "Elevated Heaven deck overlooking A Site, Dice, Generator, and A Main."),
-        ("def-a-window", "A Heaven Window", "A Window", "defense", (32.0, 3.2, -36.2), True, "Defender Heaven hallway anchor linking Garden/Spawn to A Rafters."),
-        ("def-a-garden", "A Garden Door", "A Garden", "defense", (26.5, 0.0, -29.5), True, "Safe retake anchor in A Garden outside the A Tree doorway."),
-        ("def-a-tree", "A Tree Switch", "A Tree", "both", (29.5, 0.0, -14.5), False, "Inside roofed A Tree room — best for low direct arcs & doorway wall banks."),
-        ("def-a-site-gen", "A Site Behind Gen", "A Site", "both", (41.6, 0.0, -25.8), True, "Tucked tightly behind Generator facing A Main and Rafters."),
-        ("def-a-hell", "A Hell Under Rafters", "A Site", "defense", (46.5, 0.0, -35.8), False, "Underneath A Rafters deck — use low-arc banks into Default and A Main."),
-        # ── Mid & Spawn Defense ──
-        ("def-spawn-mid", "Defender Spawn Arch", "Defender Spawn", "defense", (9.2, 0.0, -52.0), True, "Deep CT Spawn open-sky retake & early info dart anchor for A, Mid, and B."),
-        ("def-mid-pizza", "Mid Pizza Corner", "Mid Pizza", "defense", (7.5, 0.0, -27.5), True, "Mid Pizza anchor supporting fast retakes into Market, Mid, or A Garden."),
-        ("def-mid-market", "Mid Market Door", "Mid Market", "defense", (-6.0, 0.0, -27.5), False, "Inside roofed Market room — ideal for B Site doorway banks and slow orbs."),
-        ("def-mid-bottom", "Mid Bottom Corner", "Mid Bottom", "defense", (0.8, 0.0, -15.5), True, "Central defender arch holding Mid Courtyard, Tiles, and Catwalk."),
-        # ── B Side Defense ──
-        ("def-b-ct", "B CT Spawn Link", "B Site", "defense", (-21.0, 0.0, -48.5), True, "Open-sky B Defender lane for retake mollies and recon bolts over B Site."),
-        ("def-b-stairs", "B Stairs / Logs", "B Site", "defense", (-21.5, 0.0, -29.0), True, "Elevated defender lane connecting B CT and Market toward B Site."),
-        ("def-b-boathouse", "B Boat House Inside", "B Boat House", "both", (-55.0, 0.0, -32.8), False, "Far-west enclosed Boathouse cover — use doorway bank shots across B Site."),
+        ("atk-a-lobby-orb", "A Lobby Corner", "A Lobby", "attack", (33.5, None, 17.5), True, "Open-sky A Lobby corner behind the main villa for A Site post-plant mollies and recon bolts."),
+        ("atk-a-lobby-back", "A Lobby South Wall", "A Lobby", "attack", (35.5, None, 24.5), True, "Deep A Lobby anchor lining up high arcs over the A Main entrance."),
+        ("atk-a-lobby-mid", "A Lobby Arch", "A Lobby", "attack", (36.8, None, 6.5), True, "North pocket of A Lobby right before entering A Main."),
+        ("atk-a-main-entry", "A Main Choke", "A Main", "attack", (48.0, None, -5.0), True, "Center-lane A Main staging spot facing Generator, Dice, and Rafters."),
+        ("atk-a-main-left", "A Main Left Wall", "A Main", "attack", (39.5, None, -3.5), True, "Tucked against the west A Main wall for safe bank shots onto A Site."),
+        ("atk-a-main-front", "A Main Doorframe", "A Main", "attack", (53.5, None, -15.5), True, "Close doorway anchor on the east side of A Main overlooking A Site."),
+        ("atk-a-wine", "A Wine Deep Cubby", "A Wine", "attack", (61.5, None, -2.0), True, "Iconic far-east Wine pocket for sneaky post-plant and anti-clear lineups."),
+        ("atk-mid-top", "Mid Top Corner", "Mid Top", "attack", (16.8, None, 23.0), True, "Elevated Mid Top post-plant & Sova recon position under open sky."),
+        ("atk-mid-catwalk", "Mid Catwalk Lip", "Mid Catwalk", "attack", (12.8, None, 3.5), True, "Elevated Mid Catwalk anchor looking into A Tree, Market, and A Site."),
+        ("atk-mid-cubby", "Mid Cubby Box", "Mid Cubby", "attack", (22.8, None, -5.5), True, "Outside A Tree entrance tucked safely inside Mid Cubby."),
+        ("atk-mid-courtyard", "Mid Courtyard Pillar", "Mid Courtyard", "both", (1.8, None, -1.0), True, "Central Mid Courtyard plaza with cross-map reach to both A and B."),
+        ("atk-mid-link", "Mid Tiles (Link)", "Mid Link", "attack", (-16.0, None, 2.0), True, "Tiles connector between Mid Courtyard and B Lobby for split-execute utility."),
+        ("atk-b-lobby-north", "B Lobby Window Wall", "B Lobby", "attack", (-29.5, None, 8.5), True, "Prime open-sky B Lobby anchor for high-arc B Site post-plant mollies."),
+        ("atk-b-lobby-corner", "B Lobby South Corner", "B Lobby", "attack", (-25.5, None, 24.5), True, "Deep safe B Lobby corner with full sightline over the B Main villa."),
+        ("atk-b-main-entry", "B Main Lane Back", "B Main", "attack", (-36.0, None, -4.5), True, "B Main corridor anchor before the choke for Sova 1- and 2-bounce arrows."),
+        ("atk-b-main-choke", "B Main Choke Cubby", "B Main", "attack", (-26.5, None, -12.5), True, "Right-side pocket inside B Main staging for B Site & Market clears."),
+        ("atk-spawn-fountain", "Attacker Spawn Plaza", "Attacker Spawn", "attack", (-9.5, None, 41.0), True, "Open-sky spawn anchor for early-round cross-map Sova info darts."),
+        ("def-a-rafters", "A Rafters (Heaven)", "A Rafters", "defense", (49.5, Y_RAFTERS, -36.0), True, "Elevated Heaven deck (+3.2m above A Site) overlooking Dice, Generator, and A Main."),
+        ("def-a-window", "A Heaven Window", "A Window", "defense", (33.5, Y_RAFTERS, -36.2), True, "Defender Heaven hallway anchor linking Garden/Spawn to A Rafters."),
+        ("def-a-garden", "A Garden Door", "A Garden", "defense", (26.5, Y_GARDEN, -26.5), True, "Safe retake anchor in A Garden outside the A Tree doorway."),
+        ("def-a-tree", "A Tree Switch", "A Tree", "both", (29.5, None, -14.5), False, "Inside roofed A Tree room — best for low direct arcs & doorway wall banks."),
+        ("def-a-site-gen", "A Site Behind Gen", "A Site", "both", (41.6, Y_A_COURT, -25.8), True, "Tucked tightly behind Generator facing A Main and Rafters."),
+        ("def-a-hell", "A Hell Under Rafters", "A Site", "defense", (46.5, Y_A_COURT, -35.8), False, "Underneath A Rafters deck — use low-arc banks into Default and A Main."),
+        ("def-spawn-mid", "Defender Spawn Arch", "Defender Spawn", "defense", (9.2, Y_CT_MARKET, -52.0), True, "Deep CT Spawn open-sky retake & early info dart anchor for A, Mid, and B."),
+        ("def-mid-pizza", "Mid Pizza Corner", "Mid Pizza", "defense", (7.5, Y_CT_MARKET, -27.5), True, "Mid Pizza anchor supporting fast retakes into Market, Mid, or A Garden."),
+        ("def-mid-market", "Mid Market Door", "Mid Market", "defense", (-6.0, Y_CT_MARKET, -27.5), False, "Inside roofed Market room — ideal for B Site doorway banks and slow orbs."),
+        ("def-mid-bottom", "Mid Bottom Corner", "Mid Bottom", "defense", (0.8, Y_MID_LOW, -13.5), True, "Central defender arch holding Mid Courtyard, Tiles, and Catwalk."),
+        ("def-b-ct", "B CT Spawn Link", "B Site", "defense", (-21.0, Y_CT_MARKET, -48.5), True, "Open-sky B Defender lane for retake mollies and recon bolts over B Site."),
+        ("def-b-stairs", "B Stairs / Logs", "B Site", "defense", (-19.2, Y_CT_MARKET, -29.0), True, "Top of B Stairs connecting Market & CT down into sunken B Site."),
+        ("def-b-boathouse", "B Boat House Inside", "B Boat House", "both", (-55.0, Y_BOATHOUSE, -32.8), False, "Sunken far-west Boat House cover — use doorway bank shots across B Site."),
     ]
 
     spots = []
-    for slug, label, zone, side, (rx, ry, rz), jump_ok, notes in raw_spots:
-        if ry > 1.0 or zone == "B Boat House":
-            pos = [round(rx, 2), ry, round(rz, 2)]
+    for slug, label, zone, side, (rx, ry_opt, rz), jump_ok, notes in raw_spots:
+        if ry_opt is not None:
+            sx, sz = round(rx, 2), round(rz, 2)
+            sy = round(ry_opt, 2)
         else:
-            sx, sy, sz = snap_to_open_floor(rx, rz, ry)
-            pos = [sx, sy, sz]
+            sx, sz = snap_xy(rx, rz)
+            sy = round(floor_height_at(sx, sz), 2)
         spots.append({
             "id": f"ascent-{slug}",
             "map_slug": "ascent",
@@ -860,20 +938,22 @@ def main() -> None:
             "label": label,
             "zone": zone,
             "side": side,
-            "position": pos,
+            "position": [sx, sy, sz],
             "eye_height_stand": 1.50,
             "eye_height_crouch": 1.05,
             "supports_jump": jump_ok,
             "notes": notes,
             "ref_image_url": None,
+            "panorama_url": None,
+            "panorama_yaw_offset_deg": 0.0,
         })
 
     # ── 13. Export GLBs & Manifest ────────────────────────────────────────────
     vis_buckets = [
-        v_fmid, v_fa, v_fb, v_site, v_elev,
-        v_sand, v_ochre, v_canal, v_perim,
+        v_fmid, v_fa, v_fb, v_fct, v_site, v_elev,
+        v_sand, v_plaster, v_canal, v_trim, v_shutter,
         v_roof, v_rslate, v_crate, v_gen,
-        v_wood, v_gold, v_sline, v_rock, v_water,
+        v_wood, v_gold, v_sline, v_rock, v_water, v_glass,
     ]
     col_buckets = [c_play, c_solid, c_sky]
 
@@ -884,8 +964,8 @@ def main() -> None:
     manifest = {
         "slug": "ascent",
         "name": "Ascent",
-        "subtitle": "Venice, Italy — Full real-layout low-poly blockout (A Site, Mid, B Site)",
-        "version": "2.0.0-beta",
+        "subtitle": "Venice, Italy — Multi-elevation stylized blockout (real callouts & layout)",
+        "version": "2.1.0-beta",
         "visual_glb_url": "/assets/maps/ascent/visual.glb",
         "collision_glb_file": "collision.glb",
         "minimap_url": "/assets/maps/ascent/minimap.png",
@@ -900,7 +980,7 @@ def main() -> None:
             "height": H,
         },
         "bounds": {
-            "min": [round(-HALF, 2), -1.0, round(-HALF, 2)],
+            "min": [round(-HALF, 2), -2.5, round(-HALF, 2)],
             "max": [round(HALF, 2), SKYBOX_Y, round(HALF, 2)],
         },
         "default_eye_height_stand": 1.50,
@@ -912,36 +992,9 @@ def main() -> None:
     (OUT_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     (OUT_DIR / "spots.json").write_text(json.dumps(spots, indent=2) + "\n", encoding="utf-8")
 
-    # ── 14. Save Top-Down Visual Verification Image to scratch/ ───────────────
-    if SCRATCH_VAPI.exists():
-        dbg = Image.new("RGB", (640, 640), (10, 15, 22))
-        dr = ImageDraw.Draw(dbg)
-        s = 640.0 / GRID_N
-        for gy in range(GRID_N):
-            for gx in range(GRID_N):
-                c = None
-                if plant[gy][gx]:
-                    c = (152, 146, 98)
-                elif play[gy][gx]:
-                    c = (68, 76, 86)
-                elif wall_int_a[gy][gx]:
-                    c = (182, 156, 122)
-                elif wall_int_b[gy][gx]:
-                    c = (118, 124, 134)
-                elif perim_wall[gy][gx]:
-                    c = (138, 124, 106)
-                if c:
-                    dr.rectangle([gx * s, gy * s, (gx + 1) * s, (gy + 1) * s], fill=c)
-        for sp in spots:
-            px = (sp["position"][0] + HALF) / WORLD_SIZE * 640
-            py = (sp["position"][2] + HALF) / WORLD_SIZE * 640
-            col = (255, 80, 90) if sp["side"] == "attack" else (70, 180, 255) if sp["side"] == "defense" else (240, 240, 240)
-            dr.ellipse([px - 4, py - 4, px + 4, py + 4], fill=col, outline=(8, 12, 18))
-        dbg.save(SCRATCH_VAPI / "ascent_3d_verify.png")
-
-    print(f"Generated FULL Ascent visual.glb:    {vv} verts, {vt} tris ({(OUT_DIR / 'visual.glb').stat().st_size // 1024} KB)")
-    print(f"Generated FULL Ascent collision.glb: {cv} verts, {ct} tris ({(OUT_DIR / 'collision.glb').stat().st_size // 1024} KB)")
-    print(f"Exported {len(spots)} standing spots, {len(callouts)} official callouts, and minimap.png")
+    print(f"Generated v2.1 Ascent visual.glb:    {vv} verts, {vt} tris ({(OUT_DIR / 'visual.glb').stat().st_size // 1024} KB)")
+    print(f"Generated v2.1 Ascent collision.glb: {cv} verts, {ct} tris ({(OUT_DIR / 'collision.glb').stat().st_size // 1024} KB)")
+    print(f"Exported {len(spots)} multi-elevation standing spots & {len(callouts)} callouts")
 
 
 if __name__ == "__main__":

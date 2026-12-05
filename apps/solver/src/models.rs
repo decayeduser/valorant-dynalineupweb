@@ -276,6 +276,10 @@ pub struct StandingSpot {
     pub notes: String,
     #[serde(default)]
     pub ref_image_url: Option<String>,
+    #[serde(default)]
+    pub panorama_url: Option<String>,
+    #[serde(default)]
+    pub panorama_yaw_offset_deg: f64,
 }
 
 impl StandingSpot {
@@ -561,6 +565,10 @@ pub struct UpsertStandingSpotRequest {
     pub notes: String,
     #[serde(default)]
     pub ref_image_url: Option<String>,
+    #[serde(default)]
+    pub panorama_url: Option<String>,
+    #[serde(default)]
+    pub panorama_yaw_offset_deg: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

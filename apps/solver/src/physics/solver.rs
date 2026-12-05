@@ -1390,6 +1390,8 @@ mod tests {
             supports_jump: true,
             notes: String::new(),
             ref_image_url: None,
+            panorama_url: None,
+            panorama_yaw_offset_deg: 0.0,
         }
     }
 

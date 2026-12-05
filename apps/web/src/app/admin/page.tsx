@@ -55,6 +55,8 @@ export default function AdminPage() {
   const [spotEyeCrouch, setSpotEyeCrouch] = useState(1.05);
   const [spotSupportsJump, setSpotSupportsJump] = useState(true);
   const [spotNotes, setSpotNotes] = useState("");
+  const [spotPanoUrl, setSpotPanoUrl] = useState("");
+  const [spotPanoYaw, setSpotPanoYaw] = useState(0);
 
   // Physics profile editor state
   const allAbilities = useMemo(
@@ -169,6 +171,8 @@ export default function AdminPage() {
     setSpotEyeCrouch(spot.eye_height_crouch);
     setSpotSupportsJump(spot.supports_jump);
     setSpotNotes(spot.notes);
+    setSpotPanoUrl(spot.panorama_url || "");
+    setSpotPanoYaw(spot.panorama_yaw_offset_deg || 0);
   };
 
   const resetSpotForm = (pos?: Vec3) => {
@@ -182,6 +186,8 @@ export default function AdminPage() {
     setSpotEyeCrouch(mapDetail?.map.default_eye_height_crouch ?? 1.05);
     setSpotSupportsJump(true);
     setSpotNotes("");
+    setSpotPanoUrl("");
+    setSpotPanoYaw(0);
   };
 
   const handleSaveSpot = async (e: React.FormEvent) => {
@@ -206,6 +212,8 @@ export default function AdminPage() {
         eye_height_crouch: spotEyeCrouch,
         supports_jump: spotSupportsJump,
         notes: spotNotes,
+        panorama_url: spotPanoUrl.trim() || null,
+        panorama_yaw_offset_deg: spotPanoYaw,
       });
       const updated = await solverApi.getMapDetail(mapDetail.map.slug);
       setMapDetail(updated);
@@ -597,6 +605,27 @@ export default function AdminPage() {
                   placeholder="Describe the exact wall/crate corner to wedge into..."
                   className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5"
                 />
+              </div>
+              <div className="grid grid-cols-[1fr_92px] gap-2">
+                <div>
+                  <label className="text-[10px] uppercase text-slate-400">360° Panorama URL</label>
+                  <input
+                    value={spotPanoUrl}
+                    onChange={(e) => setSpotPanoUrl(e.target.value)}
+                    placeholder="https://.../spot-360.jpg"
+                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-[11px]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-slate-400">Yaw (°)</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={spotPanoYaw}
+                    onChange={(e) => setSpotPanoYaw(parseFloat(e.target.value) || 0)}
+                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono"
+                  />
+                </div>
               </div>
               <div className="flex gap-2">
                 <button

@@ -1,8 +1,8 @@
 {
   "slug": "ascent",
   "name": "Ascent",
-  "subtitle": "Venice, Italy \u2014 Full real-layout low-poly blockout (A Site, Mid, B Site)",
-  "version": "2.0.0-beta",
+  "subtitle": "Venice, Italy \u2014 Multi-elevation stylized blockout (real callouts & layout)",
+  "version": "2.1.0-beta",
   "visual_glb_url": "/assets/maps/ascent/visual.glb",
   "collision_glb_file": "collision.glb",
   "minimap_url": "/assets/maps/ascent/minimap.png",
@@ -19,12 +19,12 @@
   "bounds": {
     "min": [
       -71.43,
-      -1.0,
+      -2.5,
       -71.43
     ],
     "max": [
       71.43,
-      36.0,
+      39.0,
       71.43
     ]
   },
@@ -37,7 +37,7 @@
       "super_region": "A",
       "position": [
         29.35,
-        0.0,
+        3.0,
         -14.55
       ]
     },
@@ -46,7 +46,7 @@
       "super_region": "A",
       "position": [
         34.43,
-        0.0,
+        3.0,
         14.7
       ]
     },
@@ -55,7 +55,7 @@
       "super_region": "A",
       "position": [
         42.75,
-        0.0,
+        3.0,
         -2.26
       ]
     },
@@ -64,7 +64,7 @@
       "super_region": "A",
       "position": [
         29.77,
-        3.2,
+        6.2,
         -36.96
       ]
     },
@@ -73,7 +73,7 @@
       "super_region": "A",
       "position": [
         51.07,
-        0.0,
+        3.0,
         -21.42
       ]
     },
@@ -82,7 +82,7 @@
       "super_region": "Attacker Side",
       "position": [
         -9.86,
-        0.0,
+        1.2,
         45.34
       ]
     },
@@ -91,7 +91,7 @@
       "super_region": "B",
       "position": [
         -25.37,
-        0.0,
+        1.2,
         30.94
       ]
     },
@@ -100,7 +100,7 @@
       "super_region": "B",
       "position": [
         -30.3,
-        0.0,
+        1.2,
         -13.57
       ]
     },
@@ -109,7 +109,7 @@
       "super_region": "B",
       "position": [
         -55.31,
-        0.0,
+        -0.8,
         -32.79
       ]
     },
@@ -118,7 +118,7 @@
       "super_region": "Mid",
       "position": [
         0.76,
-        0.0,
+        1.2,
         -14.67
       ]
     },
@@ -136,7 +136,7 @@
       "super_region": "Mid",
       "position": [
         12.69,
-        0.0,
+        3.0,
         3.57
       ]
     },
@@ -145,7 +145,7 @@
       "super_region": "Mid",
       "position": [
         23.41,
-        0.0,
+        3.0,
         -6.46
       ]
     },
@@ -154,7 +154,7 @@
       "super_region": "Defender Side",
       "position": [
         9.49,
-        0.0,
+        2.1,
         -52.61
       ]
     },
@@ -163,7 +163,7 @@
       "super_region": "A",
       "position": [
         27.27,
-        0.0,
+        3.8,
         -30.67
       ]
     },
@@ -172,7 +172,7 @@
       "super_region": "Mid",
       "position": [
         0.43,
-        0.0,
+        2.1,
         -28.79
       ]
     },
@@ -181,7 +181,7 @@
       "super_region": "Mid",
       "position": [
         1.76,
-        0.0,
+        1.2,
         -1.02
       ]
     },
@@ -190,7 +190,7 @@
       "super_region": "Mid",
       "position": [
         -16.78,
-        0.0,
+        1.2,
         2.04
       ]
     },
@@ -199,7 +199,7 @@
       "super_region": "Mid",
       "position": [
         7.55,
-        0.0,
+        2.1,
         -27.78
       ]
     },
@@ -208,7 +208,7 @@
       "super_region": "A",
       "position": [
         50.84,
-        3.2,
+        6.2,
         -37.26
       ]
     },
@@ -217,7 +217,7 @@
       "super_region": "Mid",
       "position": [
         17.08,
-        0.0,
+        3.0,
         23.55
       ]
     },
@@ -226,7 +226,7 @@
       "super_region": "A",
       "position": [
         63.12,
-        0.0,
+        3.0,
         -2.05
       ]
     }
