@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lineup Viewer Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="config.js"></script>
+    <script src="api.js"></script>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="logo-link">
+            <img src="foto/logo.png" alt="Website Logo" class="logo">
+        </a>
+        <div class="nav-links">
+            <a href="lineup.html" class="nav-active" data-text="navLineups">Lineups</a>
+            <a href="scanner.html" class="nav-scanner-pill" data-text="navScanner">AI Scanner</a>
+            <a href="favorites.html" data-text="navFavorites">Favorites</a>
+            <a href="crosshairs.html" data-text="navCrosshairs">Crosshairs</a>
+            <a href="news.html" data-text="navNews">News</a>
+            <a href="videos.html" data-text="navVideos">Videos</a>
+            <a href="submit.html" data-text="navSubmit">Submit</a>
+        </div>
+
+        <div class="search-container">
+            <input type="text" id="lineup-search" placeholder="Search lineups (e.g. Sova Ascent Gen)..." onkeyup="handleSearch()">
+            <div id="search-results" class="search-results"></div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD LAYOUT -->
+    <div class="dashboard-layout">
+
+        <aside class="dashboard-sidebar">
+            <div>
+                <h3 class="sidebar-title" data-text="lineupSelectMap">Select a Map</h3>
+                <div class="sidebar-grid" id="map-btn-grid"></div>
+            </div>
+
+            <div>
+                <h3 class="sidebar-title" data-text="lineupSelectAgent">Select an Agent</h3>
+                <div class="sidebar-agent-grid" id="agent-btn-grid">
+                    <div class="dash-btn agent-btn" id="btn-agent-sova" onclick="selectAgent('sova')"><img src="agents/sova.png" alt="Sova"><span class="agent-label">Sova</span></div>
+                    <div class="dash-btn agent-btn" id="btn-agent-brimstone" onclick="selectAgent('brimstone')"><img src="agents/brimstone.png" alt="Brimstone"><span class="agent-label">Brim</span></div>
+                    <div class="dash-btn agent-btn" id="btn-agent-viper" onclick="selectAgent('viper')"><img src="agents/viper.png" alt="Viper"><span class="agent-label">Viper</span></div>
+                    <div class="dash-btn agent-btn" id="btn-agent-fade" onclick="selectAgent('fade')"><img src="agents/fade.png" alt="Fade"><span class="agent-label">Fade</span></div>
+                    <div class="dash-btn agent-btn" id="btn-agent-kayo" onclick="selectAgent('kayo')"><img src="agents/kayo.png" alt="KAY/O"><span class="agent-label">KAY/O</span></div>
+                    <div class="dash-btn agent-btn" id="btn-agent-killjoy" onclick="selectAgent('killjoy')"><img src="agents/killjoy.png" alt="Killjoy"><span class="agent-label">Killjoy</span></div>
+                    <div class="dash-btn agent-btn" id="btn-agent-cypher" onclick="selectAgent('cypher')"><img src="agents/cypher.png" alt="Cypher"><span class="agent-label">Cypher</span></div>
+                    <div class="dash-btn agent-btn" id="btn-agent-deadlock" onclick="selectAgent('deadlock')"><img src="agents/deadlock.png" alt="Deadlock"><span class="agent-label">Deadlock</span></div>
+                    <div class="dash-btn agent-btn" id="btn-agent-vyse" onclick="selectAgent('vyse')"><img src="agents/vyse.png" alt="Vyse"><span class="agent-label">Vyse</span></div>
+                    <div class="dash-btn agent-btn" id="btn-agent-miks" onclick="selectAgent('miks')"><img src="agents/miks.png" alt="Miks"><span class="agent-label">Miks</span></div>
+                    <div class="dash-btn agent-btn" id="btn-agent-veto" onclick="selectAgent('veto')"><img src="agents/veto.png" alt="Veto"><span class="agent-label">Veto</span></div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="dashboard-viewer">
+            <div class="viewer-header-row">
+                <h2 id="viewer-title" class="viewer-header-title">LOADING LINEUPS...</h2>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <span id="api-status-badge" class="api-status-dot">Connecting...</span>
+                    <a id="scan-this-map-link" href="scanner.html" class="pill-btn" style="text-decoration:none; border-color:#D4AF37; color:#ffe066;">+ Scan Videos</a>
+                </div>
+            </div>
+
+            <!-- Interactive Filter & Mode Toolbar -->
+            <div class="filter-toolbar" id="filter-toolbar" style="display:none;">
+                <div class="filter-group">
+                    <span class="filter-label">View</span>
+                    <button class="pill-btn active" id="mode-target" onclick="setViewMode('target')">Lands → Shoot</button>
+                    <button class="pill-btn" id="mode-origin" onclick="setViewMode('origin')">Shoot → Lands</button>
+                    <button class="pill-btn" id="mode-all" onclick="setViewMode('all')">All Arrows</button>
+                </div>
+
+                <div class="filter-group">
+                    <span class="filter-label">Side</span>
+                    <button class="pill-btn active" data-side="all" onclick="setSideFilter('all', this)">All</button>
+                    <button class="pill-btn" data-side="attack" onclick="setSideFilter('attack', this)">ATK</button>
+                    <button class="pill-btn" data-side="defense" onclick="setSideFilter('defense', this)">DEF</button>
+                </div>
+
+                <div class="filter-group" id="ability-filter-group">
+                    <span class="filter-label">Ability</span>
+                    <button class="pill-btn active" data-ability="all" onclick="setAbilityFilter('all', this)">All</button>
+                    <button class="pill-btn" data-ability="recon_bolt" onclick="setAbilityFilter('recon_bolt', this)">Recon</button>
+                    <button class="pill-btn" data-ability="shock_dart" onclick="setAbilityFilter('shock_dart', this)">Shock</button>
+                    <button class="pill-btn" data-ability="double_shock" onclick="setAbilityFilter('double_shock', this)">2x Shock</button>
+                </div>
+
+                <button class="pill-btn pill-btn-edit" id="btn-edit-pins" onclick="toggleEditMode()">✎ Edit Pins</button>
+            </div>
+
+            <div id="placeholder-text" class="placeholder-text">
+                Select a Map and an Agent from the sidebar to explore lineups.
+            </div>
+
+            <div id="viewer-layout" class="viewer-layout" style="display: none;">
+                <div class="map-layout-container">
+                    <div class="map-relative-wrapper" id="map-wrapper">
+                        <img id="current-map-layout" src="" alt="Map Layout" draggable="false">
+                        <svg id="lineup-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+                        <div id="pins-container"></div>
+                    </div>
+
+                    <div class="map-legend-bar">
+                        <div class="legend-items">
+                            <span><span class="legend-dot origin"></span>Shoot From (Origin)</span>
+                            <span><span class="legend-dot target"></span>Lands Here (Target)</span>
+                        </div>
+                        <span id="visible-count-label">0 lineups</span>
+                    </div>
+
+                    <div id="empty-map-banner" class="empty-map-banner" style="display:none;">
+                        No lineups found yet for this map / agent filter.
+                        <br>
+                        <a id="empty-scan-cta" href="scanner.html">✦ Scan YouTube Lineups With AI</a>
+                    </div>
+                </div>
+
+                <div id="lineup-details" class="lineup-info">
+                    <h3 id="panel-title" data-text="lineupGuideTitle">Map Guide</h3>
+                    <div id="panel-route"></div>
+                    <div id="panel-badges" class="meta-badges-row"></div>
+                    <p id="panel-desc" data-text="lineupGuideDesc"></p>
+                    <div id="media-tabs-row"></div>
+                    <div id="video-container"></div>
+                    <div id="panel-credit"></div>
+                    <div id="editor-slot"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Fullscreen Aim/Frame Zoom Lightbox -->
+    <div id="lightbox" class="lightbox-modal" onclick="closeLightbox()">
+        <img id="lightbox-img" src="" alt="Zoomed Lineup Frame">
+        <div id="lightbox-caption" class="lightbox-caption"></div>
+    </div>
+
+    <footer class="beta-footer" data-text="footerText">
+        BETA 2.0 · AI YOUTUBE LINEUP SCANNER
+    </footer>
+
+    <script src="lineups.js"></script>
+    <script>
+        let allLineups = [];
+        let currentMap = "";
+        let currentAgent = "";
+        let viewMode = "target"; // 'target' | 'origin' | 'all'
+        let sideFilter = "all";
+        let abilityFilter = "all";
+        let activeGroupIndex = null;
+        let currentGroups = [];
+        let selectedLineup = null;
+        let activeMediaTab = "clip";
+        let editMode = false;
+        let dragState = null;
+        let pendingPinDraft = null; // { origin: [x,y], target: [x,y] }
+
+        function buildMapButtons() {
+            const grid = document.getElementById("map-btn-grid");
+            grid.innerHTML = "";
+            window.ALL_MAPS.forEach(m => {
+                const el = document.createElement("div");
+                el.className = "dash-btn map-btn";
+                el.id = `btn-map-${m.slug}`;
+                el.innerText = m.name;
+                el.onclick = () => selectMap(m.slug);
+                grid.appendChild(el);
+            });
+        }
+
+        function refreshSidebarCounts() {
+            const byMap = {};
+            const byAgent = {};
+            allLineups.forEach(l => {
+                byMap[l.map] = (byMap[l.map] || 0) + 1;
+                if (!currentMap || l.map === currentMap) {
+                    byAgent[l.agent] = (byAgent[l.agent] || 0) + 1;
+                }
+            });
+            document.querySelectorAll(".map-btn").forEach(btn => {
+                const slug = btn.id.replace("btn-map-", "");
+                const old = btn.querySelector(".btn-count");
+                if (old) old.remove();
+                if (byMap[slug]) {
+                    const b = document.createElement("span");
+                    b.className = "btn-count";
+                    b.innerText = String(byMap[slug]);
+                    btn.appendChild(b);
+                }
+            });
+            document.querySelectorAll(".agent-btn").forEach(btn => {
+                const ag = btn.id.replace("btn-agent-", "");
+                const old = btn.querySelector(".btn-count");
+                if (old) old.remove();
+                if (byAgent[ag]) {
+                    const b = document.createElement("span");
+                    b.className = "btn-count";
+                    b.innerText = String(byAgent[ag]);
+                    btn.appendChild(b);
+                }
+            });
+        }
+
+        function getFilteredLineups() {
+            return allLineups.filter(l => {
+                if (l.map !== currentMap || l.agent !== currentAgent) return false;
+                if (sideFilter !== "all" && l.side !== sideFilter && l.side !== "both") return false;
+                if (abilityFilter !== "all" && l.ability !== abilityFilter) return false;
+                return true;
+            });
+        }
+
+        function refreshAbilityFilterBar() {
+            const grp = document.getElementById("ability-filter-group");
+            const forPair = allLineups.filter(l => l.map === currentMap && l.agent === currentAgent);
+            const present = Array.from(new Set(forPair.map(l => l.ability)));
+            const baseList = currentAgent === "sova"
+                ? Array.from(new Set(["recon_bolt", "shock_dart", "double_shock", ...present]))
+                : present;
+
+            let html = `<span class="filter-label">Ability</span>`;
+            html += `<button class="pill-btn ${abilityFilter === "all" ? "active" : ""}" onclick="setAbilityFilter('all')">All</button>`;
+            baseList.forEach(ab => {
+                const meta = formatAbility(ab);
+                html += `<button class="pill-btn ${abilityFilter === ab ? "active" : ""}" onclick="setAbilityFilter('${escHtml(ab)}')">${escHtml(meta.label)}</button>`;
+            });
+            grp.innerHTML = html;
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            ["target", "origin", "all"].forEach(m => {
+                const b = document.getElementById(`mode-${m}`);
+                if (b) b.classList.toggle("active", m === mode);
+            });
+            activeGroupIndex = null;
+            renderPins();
+            if (selectedLineup) {
+                highlightSelectedLineup(selectedLineup);
+            }
+        }
+
+        function setSideFilter(side, btn) {
+            sideFilter = side;
+            document.querySelectorAll("[data-side]").forEach(el => el.classList.remove("active"));
+            if (btn) btn.classList.add("active");
+            activeGroupIndex = null;
+            renderPins();
+        }
+
+        function setAbilityFilter(ab) {
+            abilityFilter = ab;
+            refreshAbilityFilterBar();
+            activeGroupIndex = null;
+            renderPins();
+        }
+
+        function selectMap(mapName) {
+            currentMap = mapName;
+            document.querySelectorAll(".map-btn").forEach(btn => btn.classList.remove("active"));
+            const btn = document.getElementById(`btn-map-${mapName}`);
+            if (btn) btn.classList.add("active");
+            refreshSidebarCounts();
+            checkAndRender();
+        }
+
+        function selectAgent(agentName) {
+            currentAgent = agentName;
+            abilityFilter = "all";
+            document.querySelectorAll(".agent-btn").forEach(btn => btn.classList.remove("active"));
+            const btn = document.getElementById(`btn-agent-${agentName}`);
+            if (btn) btn.classList.add("active");
+            checkAndRender();
+        }
+
+        function checkAndRender() {
+            if (currentMap && currentAgent) {
+                document.getElementById("placeholder-text").style.display = "none";
+                document.getElementById("viewer-layout").style.display = "flex";
+                document.getElementById("filter-toolbar").style.display = "flex";
+                document.getElementById("current-map-layout").src = `maps/${currentMap}.png`;
+                document.getElementById("viewer-title").innerText = `${currentMap.toUpperCase()} — ${currentAgent.toUpperCase()}`;
+
+                const scanHref = `scanner.html?map=${encodeURIComponent(currentMap)}&agent=${encodeURIComponent(currentAgent)}`;
+                document.getElementById("scan-this-map-link").href = scanHref;
+                document.getElementById("empty-scan-cta").href = scanHref;
+
+                refreshAbilityFilterBar();
+                resetViewerPanel();
+                renderPins();
+            }
+        }
+
+        function resetViewerPanel() {
+            activeGroupIndex = null;
+            selectedLineup = null;
+            pendingPinDraft = null;
+            document.getElementById("panel-title").innerHTML = siteTexts.lineupGuideTitle;
+            document.getElementById("panel-route").innerHTML = "";
+            document.getElementById("panel-badges").innerHTML = "";
+            document.getElementById("panel-desc").innerHTML = siteTexts.lineupGuideDesc;
+            document.getElementById("media-tabs-row").innerHTML = "";
+            document.getElementById("video-container").innerHTML = "";
+            document.getElementById("panel-credit").innerHTML = "";
+            renderEditorSlot();
+            clearSvg();
+        }
+
+        function ensureSvgDefs(svg) {
+            svg.innerHTML = `
+                <defs>
+                    <marker id="arrow-gold" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse">
+                        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#FFD76A"></path>
+                    </marker>
+                    <marker id="arrow-ghost" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="3" markerHeight="3" orient="auto-start-reverse">
+                        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="rgba(212,175,55,0.45)"></path>
+                    </marker>
+                </defs>
+            `;
+        }
+
+        function clearSvg() {
+            const svg = document.getElementById("lineup-svg");
+            ensureSvgDefs(svg);
+        }
+
+        function drawTrajectoryLine(svg, origin, target, bounces, isActive) {
+            const ox = Number(origin[0]), oy = Number(origin[1]);
+            const tx = Number(target[0]), ty = Number(target[1]);
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute("x1", ox.toFixed(2));
+            line.setAttribute("y1", oy.toFixed(2));
+            line.setAttribute("x2", tx.toFixed(2));
+            line.setAttribute("y2", ty.toFixed(2));
+            line.setAttribute("vector-effect", "non-scaling-stroke");
+            line.setAttribute("class", isActive ? "lineup-line-active" : "lineup-line-ghost");
+            line.setAttribute("marker-end", isActive ? "url(#arrow-gold)" : "url(#arrow-ghost)");
+            svg.appendChild(line);
+
+            if (isActive && bounces !== null && bounces !== undefined && Number(bounces) > 0) {
+                const mx = (ox + tx) * 0.5;
+                const my = (oy + ty) * 0.5;
+                const rect = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                rect.setAttribute("cx", mx.toFixed(2));
+                rect.setAttribute("cy", my.toFixed(2));
+                rect.setAttribute("r", "2.1");
+                rect.setAttribute("fill", "#D4AF37");
+                rect.setAttribute("stroke", "#111");
+                rect.setAttribute("stroke-width", "0.3");
+                svg.appendChild(rect);
+                const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                txt.setAttribute("x", mx.toFixed(2));
+                txt.setAttribute("y", my.toFixed(2));
+                txt.setAttribute("font-size", "2.2");
+                txt.setAttribute("class", "svg-mid-label");
+                txt.textContent = `${bounces}B`;
+                svg.appendChild(txt);
+            }
+        }
+
+        function clusterByCoord(items, field, radius = 2.4) {
+            const groups = [];
+            items.forEach(item => {
+                const pt = item[field];
+                let hit = null;
+                for (const g of groups) {
+                    const d = Math.hypot(g.anchor[0] - pt[0], g.anchor[1] - pt[1]);
+                    if (d <= radius) { hit = g; break; }
+                }
+                if (!hit) {
+                    hit = { anchor: [pt[0], pt[1]], lineups: [] };
+                    groups.push(hit);
+                }
+                hit.lineups.push(item);
+            });
+            return groups;
+        }
+
+        function renderPins() {
+            const container = document.getElementById("pins-container");
+            const svg = document.getElementById("lineup-svg");
+            container.innerHTML = "";
+            ensureSvgDefs(svg);
+
+            const filtered = getFilteredLineups();
+            document.getElementById("visible-count-label").innerText = `${filtered.length} lineup${filtered.length === 1 ? "" : "s"}`;
+            document.getElementById("empty-map-banner").style.display = filtered.length === 0 ? "block" : "none";
+
+            if (filtered.length === 0) return;
+
+            if (viewMode === "all" || editMode) {
+                // Render every origin & target pin + all trajectory arrows clearly
+                filtered.forEach(lu => {
+                    const isSel = selectedLineup && selectedLineup.id === lu.id;
+                    const origin = (isSel && pendingPinDraft) ? pendingPinDraft.origin : lu.origin;
+                    const target = (isSel && pendingPinDraft) ? pendingPinDraft.target : lu.target;
+                    drawTrajectoryLine(svg, origin, target, lu.bounces, isSel);
+
+                    const tPin = document.createElement("div");
+                    tPin.className = `pin pin-target ${isSel ? "locked" : ""} ${editMode && isSel ? "draggable" : ""}`;
+                    tPin.id = `target-${lu.id}`;
+                    tPin.style.left = `${target[0]}%`;
+                    tPin.style.top = `${target[1]}%`;
+                    tPin.title = `Lands: ${lu.target_callout || lu.title}`;
+                    tPin.onclick = (e) => { e.stopPropagation(); selectLineup(lu); };
+                    if (editMode && isSel) attachDragHandlers(tPin, "target");
+                    container.appendChild(tPin);
+
+                    const oPin = document.createElement("div");
+                    oPin.className = `pin pin-origin ${isSel ? "selected" : ""} ${editMode && isSel ? "draggable" : ""}`;
+                    oPin.id = `origin-${lu.id}`;
+                    oPin.style.display = "flex";
+                    oPin.style.left = `${origin[0]}%`;
+                    oPin.style.top = `${origin[1]}%`;
+                    oPin.title = `Shoot from: ${lu.origin_callout || lu.title}`;
+                    oPin.onclick = (e) => { e.stopPropagation(); selectLineup(lu); };
+                    if (editMode && isSel) attachDragHandlers(oPin, "origin");
+                    container.appendChild(oPin);
+                });
+                return;
+            }
+
+            const isTargetFirst = viewMode === "target";
+            currentGroups = clusterByCoord(filtered, isTargetFirst ? "target" : "origin", 2.6);
+
+            currentGroups.forEach((group, index) => {
+                const anchorPin = document.createElement("div");
+                anchorPin.className = `pin ${isTargetFirst ? "pin-target" : "pin-origin"} anchor-group-${index}`;
+                anchorPin.style.display = "flex";
+                anchorPin.style.left = `${group.anchor[0]}%`;
+                anchorPin.style.top = `${group.anchor[1]}%`;
+                if (group.lineups.length > 1) {
+                    anchorPin.innerText = String(group.lineups.length);
+                }
+                const first = group.lineups[0];
+                anchorPin.title = isTargetFirst
+                    ? `Target: ${first.target_callout || first.title} (${group.lineups.length})`
+                    : `Origin: ${first.origin_callout || first.title} (${group.lineups.length})`;
+
+                anchorPin.onmouseenter = () => {
+                    if (activeGroupIndex !== index) previewGroup(group, index, isTargetFirst);
+                };
+                anchorPin.onmouseleave = () => {
+                    if (activeGroupIndex !== null && currentGroups[activeGroupIndex]) {
+                        previewGroup(currentGroups[activeGroupIndex], activeGroupIndex, isTargetFirst);
+                    } else {
+                        hideSpokes();
+                        clearSvg();
+                    }
+                };
+                anchorPin.onclick = (e) => {
+                    e.stopPropagation();
+                    activeGroupIndex = index;
+                    document.querySelectorAll(".pin").forEach(p => p.classList.remove("locked"));
+                    anchorPin.classList.add("locked");
+                    previewGroup(group, index, isTargetFirst);
+                    if (group.lineups.length === 1) {
+                        selectLineup(group.lineups[0]);
+                    } else {
+                        selectedLineup = null;
+                        document.getElementById("panel-title").innerText = isTargetFirst
+                            ? `${first.target_callout || siteTexts.lineupTargetLocked} (${group.lineups.length} lineups)`
+                            : `${first.origin_callout || siteTexts.lineupOriginLocked} (${group.lineups.length} lineups)`;
+                        document.getElementById("panel-route").innerHTML = "";
+                        document.getElementById("panel-badges").innerHTML = "";
+                        document.getElementById("panel-desc").innerHTML = isTargetFirst
+                            ? siteTexts.lineupSelectGreenPin
+                            : siteTexts.lineupSelectGoldPin;
+                        document.getElementById("media-tabs-row").innerHTML = "";
+                        document.getElementById("video-container").innerHTML = renderGroupQuickList(group.lineups);
+                        document.getElementById("panel-credit").innerHTML = "";
+                    }
+                };
+                container.appendChild(anchorPin);
+
+                group.lineups.forEach(lu => {
+                    const spoke = document.createElement("div");
+                    spoke.className = `pin ${isTargetFirst ? "pin-origin" : "pin-target"} spoke-pin spoke-group-${index}`;
+                    spoke.id = `spoke-${lu.id}`;
+                    const pt = isTargetFirst ? lu.origin : lu.target;
+                    spoke.style.left = `${pt[0]}%`;
+                    spoke.style.top = `${pt[1]}%`;
+                    spoke.style.display = "none";
+                    spoke.title = `${lu.origin_callout || "Origin"} → ${lu.target_callout || "Target"}: ${lu.title}`;
+                    spoke.onclick = (e) => {
+                        e.stopPropagation();
+                        activeGroupIndex = index;
+                        selectLineup(lu);
+                    };
+                    container.appendChild(spoke);
+                });
+            });
+        }
+
+        function renderGroupQuickList(items) {
+            return `<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">` +
+                items.map(lu => {
+                    const ab = formatAbility(lu.ability);
+                    return `
+                        <button class="btn-secondary" style="text-align:left;padding:10px 12px;text-transform:none;font-family:Montserrat,sans-serif;" onclick="selectLineupById('${escHtml(lu.id)}')">
+                            <div style="font-weight:700;color:#ffe066;font-size:13px;">${escHtml(lu.title)}</div>
+                            <div style="font-size:11px;color:#aaa;margin-top:2px;">${escHtml(ab.label)} · ${escHtml(lu.origin_callout || "?")} → ${escHtml(lu.target_callout || "?")}</div>
+                        </button>
+                    `;
+                }).join("") +
+            `</div>`;
+        }
+
+        function hideSpokes() {
+            document.querySelectorAll(".spoke-pin").forEach(p => { p.style.display = "none"; });
+        }
+
+        function previewGroup(group, index, isTargetFirst) {
+            hideSpokes();
+            document.querySelectorAll(`.spoke-group-${index}`).forEach(p => { p.style.display = "flex"; });
+            const svg = document.getElementById("lineup-svg");
+            ensureSvgDefs(svg);
+            group.lineups.forEach(lu => {
+                const isSel = selectedLineup && selectedLineup.id === lu.id;
+                drawTrajectoryLine(svg, lu.origin, lu.target, lu.bounces, isSel || group.lineups.length === 1);
+            });
+        }
+
+        function highlightSelectedLineup(lu) {
+            if (viewMode === "all" || editMode) {
+                renderPins();
+                return;
+            }
+            const idx = currentGroups.findIndex(g => g.lineups.some(x => x.id === lu.id));
+            if (idx >= 0) {
+                activeGroupIndex = idx;
+                document.querySelectorAll(".pin").forEach(p => p.classList.remove("locked", "selected"));
+                const anchor = document.querySelector(`.anchor-group-${idx}`);
+                if (anchor) anchor.classList.add("locked");
+                previewGroup(currentGroups[idx], idx, viewMode === "target");
+                const spoke = document.getElementById(`spoke-${lu.id}`);
+                if (spoke) spoke.classList.add("selected");
+            }
+        }
+
+        function selectLineupById(id) {
+            const found = allLineups.find(x => x.id === id);
+            if (found) selectLineup(found);
+        }
+
+        function selectLineup(lu) {
+            selectedLineup = lu;
+            pendingPinDraft = { origin: [...lu.origin], target: [...lu.target] };
+            activeMediaTab = "clip";
+            highlightSelectedLineup(lu);
+            renderLineupDetails();
+        }
+
+        function renderLineupDetails() {
+            const lu = selectedLineup;
+            if (!lu) return;
+            const heartIcon = isFavorite(lu.id) ? "💛" : "🤍";
+            document.getElementById("panel-title").innerHTML = `
+                ${escHtml(lu.title)}
+                <span class="fav-btn-inline" onclick="toggleFavorite('${escHtml(lu.id)}', event, this)">${heartIcon}</span>
+            `;
+
+            const origLabel = lu.origin_callout || `(${lu.origin[0].toFixed(1)}%, ${lu.origin[1].toFixed(1)}%)`;
+            const targLabel = lu.target_callout || `(${lu.target[0].toFixed(1)}%, ${lu.target[1].toFixed(1)}%)`;
+            document.getElementById("panel-route").innerHTML = `
+                <div class="route-strip">
+                    <span class="route-origin">● Shoot: ${escHtml(origLabel)}</span>
+                    <span class="route-arrow">───►</span>
+                    <span class="route-target">● Lands: ${escHtml(targLabel)}</span>
+                </div>
+            `;
+
+            const ab = formatAbility(lu.ability);
+            const sideBadge = lu.side === "defense"
+                ? `<span class="meta-badge badge-def">DEF</span>`
+                : lu.side === "both"
+                ? `<span class="meta-badge">ATK/DEF</span>`
+                : `<span class="meta-badge badge-atk">ATK</span>`;
+            const throwBadge = lu.throw_type && lu.throw_type !== "standing"
+                ? `<span class="meta-badge">${escHtml(lu.throw_type.replace("_", " "))}</span>`
+                : "";
+            const confBadge = lu.confidence != null
+                ? `<span class="meta-badge" title="AI extraction confidence">${Math.round(lu.confidence * 100)}% AI</span>`
+                : "";
+
+            document.getElementById("panel-badges").innerHTML = [
+                `<span class="meta-badge ${ab.cls}">${escHtml(ab.label)}</span>`,
+                sideBadge,
+                renderChargeBars(lu.charges),
+                renderBounceDiamonds(lu.bounces),
+                throwBadge,
+                renderPinMethodBadge(lu),
+                confBadge,
+            ].filter(Boolean).join("");
+
+            document.getElementById("panel-desc").innerText = lu.desc || "No description provided.";
+
+            const fr = lu.frames || {};
+            document.getElementById("media-tabs-row").innerHTML = `
+                <div class="media-tabs">
+                    <button class="media-tab-btn ${activeMediaTab === "clip" ? "active" : ""}" onclick="switchMediaTab('clip')">▶ Clip</button>
+                    <button class="media-tab-btn ${activeMediaTab === "stand" ? "active" : ""}" ${fr.stand ? "" : "disabled"} onclick="switchMediaTab('stand')">1. Stand</button>
+                    <button class="media-tab-btn ${activeMediaTab === "aim" ? "active" : ""}" ${fr.aim ? "" : "disabled"} onclick="switchMediaTab('aim')">2. Aim</button>
+                    <button class="media-tab-btn ${activeMediaTab === "land" ? "active" : ""}" ${fr.land ? "" : "disabled"} onclick="switchMediaTab('land')">3. Land</button>
+                </div>
+            `;
+
+            renderMediaContent();
+
+            const watchUrl = buildYouTubeWatchUrl(lu.vid, lu.clip_start_sec);
+            const tsLabel = lu.clip_start_sec > 0 ? ` at ${formatSec(lu.clip_start_sec)}` : "";
+            const creator = lu.channel ? `By <strong style="color:#ddd;">${escHtml(lu.channel)}</strong>` : "YouTube Source";
+            document.getElementById("panel-credit").innerHTML = `
+                <div class="credit-row">
+                    <span>${creator}</span>
+                    <a href="${escHtml(watchUrl)}" target="_blank" rel="noopener noreferrer">Watch on YouTube${escHtml(tsLabel)} ↗</a>
+                </div>
+            `;
+
+            renderEditorSlot();
+        }
+
+        function switchMediaTab(tab) {
+            activeMediaTab = tab;
+            renderLineupDetails();
+        }
+
+        function renderMediaContent() {
+            const lu = selectedLineup;
+            const box = document.getElementById("video-container");
+            if (!lu) { box.innerHTML = ""; return; }
+            const fr = lu.frames || {};
+            if (activeMediaTab === "clip") {
+                if (lu.vid) {
+                    const embed = buildYouTubeEmbed(lu.vid, lu.clip_start_sec, lu.clip_end_sec);
+                    box.innerHTML = `
+                        <div class="video-wrapper">
+                            <iframe src="${escHtml(embed)}" title="YouTube lineup clip" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                    `;
+                } else {
+                    box.innerHTML = `<p style="color:#f87171;">${siteTexts.lineupNoVideo}</p>`;
+                }
+                return;
+            }
+            const url = fr[activeMediaTab];
+            const labels = {
+                stand: `1. Standing Spot (${formatSec(lu.stand_sec)}) — ${lu.origin_callout || ""}`,
+                aim: `2. Aim / Crosshair Setup (${formatSec(lu.aim_sec)}) — click to zoom`,
+                land: `3. Landing Spot (${formatSec(lu.land_sec)}) — ${lu.target_callout || ""}`,
+            };
+            if (url) {
+                const cap = labels[activeMediaTab] || "";
+                box.innerHTML = `
+                    <div class="frame-preview-box" data-url="${escHtml(url)}" data-cap="${escHtml(cap)}" onclick="openLightbox(this.dataset.url, this.dataset.cap)">
+                        <img src="${escHtml(url)}" alt="${escHtml(cap)}">
+                        <span class="frame-zoom-hint">🔍 Click to zoom</span>
+                    </div>
+                `;
+            } else {
+                box.innerHTML = `<p style="color:#888;font-size:13px;">Frame capture not available for this lineup.</p>`;
+            }
+        }
+
+        function openLightbox(url, caption) {
+            document.getElementById("lightbox-img").src = url;
+            document.getElementById("lightbox-caption").innerText = caption || "";
+            document.getElementById("lightbox").classList.add("open");
+        }
+        function closeLightbox() {
+            document.getElementById("lightbox").classList.remove("open");
+        }
+
+        // ── Draggable Live Pin Editor ─────────────────────────────────────────
+        function toggleEditMode() {
+            editMode = !editMode;
+            const btn = document.getElementById("btn-edit-pins");
+            btn.classList.toggle("active", editMode);
+            btn.innerText = editMode ? "✓ Done Editing" : "✎ Edit Pins";
+            renderPins();
+            renderEditorSlot();
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "d") {
+                e.preventDefault();
+                toggleEditMode();
+            } else if (e.key === "Escape") {
+                closeLightbox();
+            }
+        });
+
+        function attachDragHandlers(pinEl, role) {
+            pinEl.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                pinEl.setPointerCapture(e.pointerId);
+                pinEl.classList.add("dragging");
+                dragState = { role, pinEl, pointerId: e.pointerId };
+            });
+            pinEl.addEventListener("pointermove", (e) => {
+                if (!dragState || dragState.pinEl !== pinEl) return;
+                const wrap = document.getElementById("map-wrapper");
+                const rect = wrap.getBoundingClientRect();
+                const x = Math.max(1, Math.min(99, ((e.clientX - rect.left) / rect.width) * 100));
+                const y = Math.max(1, Math.min(99, ((e.clientY - rect.top) / rect.height) * 100));
+                const rx = Number(x.toFixed(2));
+                const ry = Number(y.toFixed(2));
+                pinEl.style.left = `${rx}%`;
+                pinEl.style.top = `${ry}%`;
+                if (!pendingPinDraft && selectedLineup) {
+                    pendingPinDraft = { origin: [...selectedLineup.origin], target: [...selectedLineup.target] };
+                }
+                if (pendingPinDraft) {
+                    pendingPinDraft[role] = [rx, ry];
+                    const oxInput = document.getElementById("ed-ox");
+                    const oyInput = document.getElementById("ed-oy");
+                    const txInput = document.getElementById("ed-tx");
+                    const tyInput = document.getElementById("ed-ty");
+                    if (oxInput) {
+                        oxInput.value = pendingPinDraft.origin[0];
+                        oyInput.value = pendingPinDraft.origin[1];
+                        txInput.value = pendingPinDraft.target[0];
+                        tyInput.value = pendingPinDraft.target[1];
+                    }
+                    // Redraw SVG arrow live while dragging
+                    const svg = document.getElementById("lineup-svg");
+                    ensureSvgDefs(svg);
+                    getFilteredLineups().forEach(lu => {
+                        const isSel = selectedLineup && lu.id === selectedLineup.id;
+                        drawTrajectoryLine(
+                            svg,
+                            isSel ? pendingPinDraft.origin : lu.origin,
+                            isSel ? pendingPinDraft.target : lu.target,
+                            lu.bounces,
+                            isSel
+                        );
+                    });
+                }
+            });
+            pinEl.addEventListener("pointerup", () => {
+                if (dragState && dragState.pinEl === pinEl) {
+                    pinEl.classList.remove("dragging");
+                    dragState = null;
+                }
+            });
+        }
+
+        function renderEditorSlot() {
+            const slot = document.getElementById("editor-slot");
+            if (!editMode) { slot.innerHTML = ""; return; }
+            const tok = getAdminToken();
+            if (!tok) {
+                slot.innerHTML = `
+                    <div class="editor-card">
+                        <h4>🔒 Unlock Pin Editor</h4>
+                        <p style="font-size:12px;color:#aaa;margin:0;">Enter your Pi 5 <code>ADMIN_TOKEN</code> once to drag pins, edit details, or delete lineups.</p>
+                        <div class="editor-btn-row">
+                            <input type="password" id="ed-token-input" class="editor-input" placeholder="Paste ADMIN_TOKEN...">
+                            <button class="cta-gold-btn" style="margin:0;padding:7px 14px;" onclick="unlockEditor()">Unlock</button>
+                        </div>
+                        <div id="ed-msg" style="font-size:12px;"></div>
+                    </div>
+                `;
+                return;
+            }
+            if (!selectedLineup) {
+                slot.innerHTML = `
+                    <div class="editor-card">
+                        <h4>✎ Edit Mode Active</h4>
+                        <p style="font-size:12px;color:#bbb;margin:0;">Click any Gold or Green pin on the map to select &amp; drag its shooting/landing spots.</p>
+                    </div>
+                `;
+                return;
+            }
+            const lu = selectedLineup;
+            const d = pendingPinDraft || { origin: lu.origin, target: lu.target };
+            slot.innerHTML = `
+                <div class="editor-card">
+                    <h4>✎ Drag Pins on Map &amp; Save</h4>
+                    <div class="editor-field">
+                        <label>Title</label>
+                        <input id="ed-title" class="editor-input" value="${escHtml(lu.title)}">
+                    </div>
+                    <div class="editor-grid-2">
+                        <div class="editor-field"><label>Origin X % (Green)</label><input id="ed-ox" type="number" step="0.1" class="editor-input" value="${d.origin[0]}"></div>
+                        <div class="editor-field"><label>Origin Y % (Green)</label><input id="ed-oy" type="number" step="0.1" class="editor-input" value="${d.origin[1]}"></div>
+                        <div class="editor-field"><label>Target X % (Gold)</label><input id="ed-tx" type="number" step="0.1" class="editor-input" value="${d.target[0]}"></div>
+                        <div class="editor-field"><label>Target Y % (Gold)</label><input id="ed-ty" type="number" step="0.1" class="editor-input" value="${d.target[1]}"></div>
+                        <div class="editor-field"><label>Charges (0-3)</label><input id="ed-charges" type="number" min="0" max="3" class="editor-input" value="${lu.charges ?? ""}"></div>
+                        <div class="editor-field"><label>Bounces (0-2)</label><input id="ed-bounces" type="number" min="0" max="2" class="editor-input" value="${lu.bounces ?? ""}"></div>
+                        <div class="editor-field"><label>Clip Start (sec)</label><input id="ed-start" type="number" step="0.5" min="0" class="editor-input" value="${lu.clip_start_sec ?? 0}"></div>
+                        <div class="editor-field"><label>Clip End (sec)</label><input id="ed-end" type="number" step="0.5" min="0" class="editor-input" value="${lu.clip_end_sec ?? ""}"></div>
+                    </div>
+                    <div class="editor-field">
+                        <label>Instructions</label>
+                        <textarea id="ed-desc" class="editor-input" rows="2">${escHtml(lu.desc || "")}</textarea>
+                    </div>
+                    <div class="editor-btn-row">
+                        <button class="cta-gold-btn" style="flex:1;margin:0;" onclick="saveEditedLineup()">Save &amp; Verify</button>
+                        <button class="btn-danger" onclick="deleteSelectedLineup()">Delete</button>
+                    </div>
+                    <div id="ed-msg" style="font-size:12px;"></div>
+                </div>
+            `;
+        }
+
+        async function unlockEditor() {
+            const val = (document.getElementById("ed-token-input")?.value || "").trim();
+            const msg = document.getElementById("ed-msg");
+            if (!val) return;
+            setAdminToken(val);
+            try {
+                await apiFetch("/api/auth/verify", { method: "POST", auth: true });
+                renderEditorSlot();
+            } catch (err) {
+                setAdminToken("");
+                if (msg) { msg.style.color = "#f87171"; msg.innerText = "Invalid token: " + err.message; }
+            }
+        }
+
+        async function saveEditedLineup() {
+            if (!selectedLineup) return;
+            const msg = document.getElementById("ed-msg");
+            const chargesRaw = document.getElementById("ed-charges").value;
+            const bouncesRaw = document.getElementById("ed-bounces").value;
+            const endRaw = document.getElementById("ed-end").value;
+            const payload = {
+                title: document.getElementById("ed-title").value.trim(),
+                origin: [Number(document.getElementById("ed-ox").value), Number(document.getElementById("ed-oy").value)],
+                target: [Number(document.getElementById("ed-tx").value), Number(document.getElementById("ed-ty").value)],
+                clip_start_sec: Number(document.getElementById("ed-start").value || 0),
+                desc: document.getElementById("ed-desc").value.trim(),
+                verified: true,
+            };
+            if (chargesRaw !== "") payload.charges = Number(chargesRaw);
+            if (bouncesRaw !== "") payload.bounces = Number(bouncesRaw);
+            if (endRaw !== "") payload.clip_end_sec = Number(endRaw);
+            try {
+                const updated = await apiFetch(`/api/lineups/${encodeURIComponent(selectedLineup.id)}`, {
+                    method: "PATCH",
+                    auth: true,
+                    body: payload,
+                });
+                updated.frames = {
+                    stand: resolveFrameUrl(updated.frames?.stand),
+                    aim: resolveFrameUrl(updated.frames?.aim),
+                    land: resolveFrameUrl(updated.frames?.land),
+                };
+                const idx = allLineups.findIndex(x => x.id === updated.id);
+                if (idx >= 0) allLineups[idx] = updated;
+                selectedLineup = updated;
+                pendingPinDraft = { origin: [...updated.origin], target: [...updated.target] };
+                renderPins();
+                renderLineupDetails();
+                const m2 = document.getElementById("ed-msg");
+                if (m2) { m2.style.color = "#8ce99a"; m2.innerText = "✓ Saved live to Pi 5!"; }
+            } catch (err) {
+                if (msg) { msg.style.color = "#f87171"; msg.innerText = err.message; }
+            }
+        }
+
+        async function deleteSelectedLineup() {
+            if (!selectedLineup) return;
+            if (!confirm(`Delete "${selectedLineup.title}"?`)) return;
+            try {
+                await apiFetch(`/api/lineups/${encodeURIComponent(selectedLineup.id)}`, {
+                    method: "DELETE",
+                    auth: true,
+                });
+                allLineups = allLineups.filter(x => x.id !== selectedLineup.id);
+                refreshSidebarCounts();
+                resetViewerPanel();
+                renderPins();
+            } catch (err) {
+                alert("Delete failed: " + err.message);
+            }
+        }
+
+        // ── Search ────────────────────────────────────────────────────────────
+        function handleSearch() {
+            const q = document.getElementById("lineup-search").value.trim().toLowerCase();
+            const box = document.getElementById("search-results");
+            box.innerHTML = "";
+            if (!q) { box.style.display = "none"; return; }
+            const matches = allLineups.filter(l =>
+                (l.title || "").toLowerCase().includes(q) ||
+                (l.agent || "").toLowerCase().includes(q) ||
+                (l.map || "").toLowerCase().includes(q) ||
+                (l.origin_callout || "").toLowerCase().includes(q) ||
+                (l.target_callout || "").toLowerCase().includes(q) ||
+                (l.channel || "").toLowerCase().includes(q)
+            );
+            box.style.display = "block";
+            if (matches.length === 0) {
+                box.innerHTML = `<div class="search-item" style="color:#888;">No lineups matching "${escHtml(q)}"</div>`;
+                return;
+            }
+            matches.slice(0, 8).forEach(l => {
+                const div = document.createElement("div");
+                div.className = "search-item";
+                div.innerText = `${l.agent.toUpperCase()} · ${l.map.toUpperCase()} — ${l.title}`;
+                div.onclick = () => {
+                    document.getElementById("lineup-search").value = "";
+                    box.style.display = "none";
+                    openLineupDeepLink(l.id);
+                };
+                box.appendChild(div);
+            });
+        }
+
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest(".search-container")) {
+                document.getElementById("search-results").style.display = "none";
+            }
+        });
+
+        function openLineupDeepLink(id) {
+            const lu = allLineups.find(x => x.id === id);
+            if (!lu) return;
+            currentMap = lu.map;
+            currentAgent = lu.agent;
+            sideFilter = "all";
+            abilityFilter = "all";
+            document.querySelectorAll(".map-btn").forEach(b => b.classList.toggle("active", b.id === `btn-map-${lu.map}`));
+            document.querySelectorAll(".agent-btn").forEach(b => b.classList.toggle("active", b.id === `btn-agent-${lu.agent}`));
+            refreshSidebarCounts();
+            checkAndRender();
+            selectLineup(lu);
+        }
+
+        // ── Bootstrap ─────────────────────────────────────────────────────────
+        window.addEventListener("DOMContentLoaded", async () => {
+            buildMapButtons();
+            const badge = document.getElementById("api-status-badge");
+            const res = await loadAllLineups();
+            allLineups = res.lineups;
+
+            if (res.online) {
+                badge.className = "api-status-dot online";
+                badge.innerText = `Live · ${res.liveCount} Lineups`;
+            } else {
+                badge.className = "api-status-dot warn";
+                badge.innerText = "Offline Cache";
+            }
+
+            refreshSidebarCounts();
+            const params = new URLSearchParams(window.location.search);
+            const idParam = params.get("id");
+            const mapParam = (params.get("map") || "").toLowerCase();
+            const agentParam = (params.get("agent") || "").toLowerCase();
+
+            if (idParam && allLineups.some(x => x.id === idParam)) {
+                openLineupDeepLink(idParam);
+            } else if (mapParam && window.ALL_MAPS.some(m => m.slug === mapParam)) {
+                selectMap(mapParam);
+                selectAgent(agentParam || "sova");
+            } else if (allLineups.length > 0) {
+                selectMap(allLineups[0].map);
+                selectAgent(allLineups[0].agent);
+            } else {
+                selectMap("ascent");
+                selectAgent("sova");
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+[Unit]
+Description=ValoLineup AI YouTube Scanner & Live Lineups API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dull
+WorkingDirectory=/home/dull/valolineup-ai
+EnvironmentFile=/home/dull/valolineup-ai/.env
+ExecStart=/home/dull/valolineup-ai/scanner/.venv/bin/uvicorn scanner.app:app --host 127.0.0.1 --port 8091 --workers 1
+Restart=on-failure
+RestartSec=5
+
+# Keep Raspberry Pi 5 responsive and protect co-hosted brawl_draft_ai (:443 / :8000)
+Nice=12
+CPUQuota=180%
+MemoryMax=1200M
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

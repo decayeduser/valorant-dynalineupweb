@@ -1,0 +1,23 @@
+# Secrets & runtime environment
+.env
+scanner/.env
+
+# Runtime SQLite database, extracted video frames, temporary downloads
+scanner/data/lineups.db
+scanner/data/lineups.db-shm
+scanner/data/lineups.db-wal
+scanner/data/frames/
+scanner/data/tmp/
+scanner/data/annotated_maps/
+
+# Python environments & caches
+.venv/
+scanner/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db

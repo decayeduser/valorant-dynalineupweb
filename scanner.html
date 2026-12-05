@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI YouTube Lineup Scanner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="config.js"></script>
+    <script src="api.js"></script>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="logo-link">
+            <img src="foto/logo.png" alt="Website Logo" class="logo">
+        </a>
+        <div class="nav-links">
+            <a href="lineup.html" data-text="navLineups">Lineups</a>
+            <a href="scanner.html" class="nav-scanner-pill nav-active" data-text="navScanner">AI Scanner</a>
+            <a href="favorites.html" data-text="navFavorites">Favorites</a>
+            <a href="crosshairs.html" data-text="navCrosshairs">Crosshairs</a>
+            <a href="news.html" data-text="navNews">News</a>
+            <a href="videos.html" data-text="navVideos">Videos</a>
+            <a href="submit.html" data-text="navSubmit">Submit</a>
+        </div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:10px;">
+            <span id="conn-badge" class="api-status-dot">Connecting...</span>
+        </div>
+    </div>
+
+    <div class="main-content" style="max-width:1360px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:24px;">
+            <h2 class="section-title" style="margin-bottom:0;">✦ AI YouTube Lineup Scanner</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input type="password" id="admin-token-box" class="editor-input" style="width:220px;" placeholder="Admin Token...">
+                <button class="cta-gold-btn" style="margin:0;padding:8px 14px;" id="btn-auth-toggle" onclick="saveAndVerifyToken()">Unlock</button>
+                <a id="btn-export-js" class="btn-secondary" style="text-decoration:none;font-size:13px;" href="#" download="lineups.js">↓ Export lineups.js</a>
+            </div>
+        </div>
+
+        <div id="gemini-warn-banner" class="warn-banner" style="display:none;">
+            ⚠️ <strong>GEMINI_API_KEY is not set on the Raspberry Pi 5 yet.</strong>
+            Get a free Google AI Studio key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>, unlock with your Admin Token above, and save the key in <strong>Settings &amp; Auto-Scanner</strong> below (stored only in <code>chmod 600 .env</code> on the Pi).
+        </div>
+
+        <!-- Live Stats -->
+        <div class="stats-strip">
+            <div class="stat-tile"><div class="stat-num" id="st-lineups">—</div><div class="stat-lbl">Published Lineups</div></div>
+            <div class="stat-tile"><div class="stat-num" id="st-cv">—</div><div class="stat-lbl">CV-Snapped Pins</div></div>
+            <div class="stat-tile"><div class="stat-num" id="st-verified">—</div><div class="stat-lbl">Verified Pins</div></div>
+            <div class="stat-tile"><div class="stat-num" id="st-videos">—</div><div class="stat-lbl">Videos Scanned</div></div>
+            <div class="stat-tile"><div class="stat-num" id="st-jobs">—</div><div class="stat-lbl">Active Jobs</div></div>
+            <div class="stat-tile"><div class="stat-num" id="st-engine" style="font-size:20px;padding-top:8px;">—</div><div class="stat-lbl">Pipeline Mode</div></div>
+        </div>
+
+        <!-- Scanner Action Panels -->
+        <div class="scanner-grid">
+            <!-- 1. Paste YouTube URL / Playlist -->
+            <div class="scanner-panel">
+                <h3>1. Scan YouTube URL / Playlist</h3>
+                <p class="scanner-sub">Paste any video, YouTube Short, playlist, or channel URL. Gemini watches video + audio, OpenCV snaps the minimap arrow, and lineups auto-publish live.</p>
+
+                <div class="editor-field">
+                    <label>YouTube URL</label>
+                    <input type="url" id="scan-url" class="editor-input" style="padding:11px;font-size:13px;" placeholder="https://www.youtube.com/watch?v=... or /shorts/...">
+                </div>
+
+                <div class="editor-grid-2">
+                    <div class="editor-field">
+                        <label>Agent Focus</label>
+                        <select id="scan-agent" class="editor-input" style="padding:9px;">
+                            <option value="sova" selected>Sova (Default)</option>
+                            <option value="auto">Auto (Any Agent)</option>
+                            <option value="brimstone">Brimstone</option>
+                            <option value="viper">Viper</option>
+                            <option value="fade">Fade</option>
+                            <option value="kayo">KAY/O</option>
+                            <option value="killjoy">Killjoy</option>
+                            <option value="cypher">Cypher</option>
+                            <option value="deadlock">Deadlock</option>
+                            <option value="vyse">Vyse</option>
+                        </select>
+                    </div>
+                    <div class="editor-field">
+                        <label>Map Hint (Optional)</label>
+                        <select id="scan-map" class="editor-input" style="padding:9px;">
+                            <option value="">Auto-detect</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#bbb;">
+                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                        <input type="checkbox" id="scan-force" style="accent-color:#D4AF37;"> Force re-scan if seen
+                    </label>
+                    <label style="display:flex;align-items:center;gap:6px;">
+                        Playlist limit:
+                        <input type="number" id="scan-pl-limit" min="1" max="20" value="5" class="editor-input" style="width:58px;padding:4px 6px;">
+                    </label>
+                </div>
+
+                <button class="submit-btn" style="margin-top:auto;padding:12px;font-size:17px;" onclick="queueUrlScan()">✦ Queue Video Scan</button>
+                <div id="url-alert" class="alert-box" style="margin-top:4px;padding:10px;font-size:12px;"></div>
+            </div>
+
+            <!-- 2. Auto-Discover Random Sova Videos -->
+            <div class="scanner-panel">
+                <h3>2. Discover Random Sova Videos</h3>
+                <p class="scanner-sub">Searches YouTube via <code>yt-dlp</code>, skips videos already in your database, and queues fresh Sova lineup guides automatically.</p>
+
+                <div class="preset-chips" id="preset-chips"></div>
+
+                <div class="editor-field">
+                    <label>YouTube Search Query</label>
+                    <input type="text" id="disc-query" class="editor-input" style="padding:11px;font-size:13px;" value="valorant sova ascent recon lineups">
+                </div>
+
+                <div class="editor-grid-2">
+                    <div class="editor-field">
+                        <label>New Videos to Scan</label>
+                        <input type="number" id="disc-count" min="1" max="10" value="2" class="editor-input" style="padding:9px;">
+                    </div>
+                    <div class="editor-field">
+                        <label>Agent Filter</label>
+                        <select id="disc-agent" class="editor-input" style="padding:9px;">
+                            <option value="sova" selected>Sova Only</option>
+                            <option value="auto">Any Agent</option>
+                            <option value="viper">Viper</option>
+                            <option value="brimstone">Brimstone</option>
+                            <option value="fade">Fade</option>
+                            <option value="kayo">KAY/O</option>
+                            <option value="killjoy">Killjoy</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="submit-btn" style="margin-top:auto;padding:12px;font-size:17px;" onclick="queueDiscoverScan()">🎲 Find &amp; Scan New Videos</button>
+                <div id="disc-alert" class="alert-box" style="margin-top:4px;padding:10px;font-size:12px;"></div>
+            </div>
+
+            <!-- 3. Settings & Scheduled Auto-Scanner -->
+            <div class="scanner-panel">
+                <h3>3. Settings &amp; Auto-Scanner</h3>
+                <p class="scanner-sub">Configure your Gemini API key (write-only), model, and optional hands-free scheduled YouTube scanning on the Raspberry Pi 5.</p>
+
+                <div class="editor-field">
+                    <label>Gemini API Key (saved only in Pi 5 .env)</label>
+                    <input type="password" id="cfg-gemini-key" class="editor-input" placeholder="AIza... (leave blank to keep current)">
+                </div>
+
+                <div class="editor-grid-2">
+                    <div class="editor-field">
+                        <label>Gemini Model</label>
+                        <select id="cfg-model" class="editor-input">
+                            <option value="gemini-2.5-flash">gemini-2.5-flash (Fast / Free tier)</option>
+                            <option value="gemini-2.5-pro">gemini-2.5-pro (Highest accuracy)</option>
+                            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                        </select>
+                    </div>
+                    <div class="editor-field">
+                        <label>Backend API URL</label>
+                        <input type="url" id="cfg-api-url" class="editor-input">
+                    </div>
+                </div>
+
+                <div class="editor-grid-2">
+                    <div class="editor-field">
+                        <label>Auto-Scan Interval (Hours)</label>
+                        <input type="number" id="cfg-interval" min="1" max="168" value="12" class="editor-input">
+                    </div>
+                    <div class="editor-field">
+                        <label>Videos Per Auto-Run</label>
+                        <input type="number" id="cfg-per-run" min="1" max="8" value="2" class="editor-input">
+                    </div>
+                </div>
+
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd;cursor:pointer;">
+                    <input type="checkbox" id="cfg-auto-enabled" style="width:17px;height:17px;accent-color:#D4AF37;">
+                    Enable scheduled background Sova discovery
+                </label>
+
+                <button class="btn-secondary" style="margin-top:auto;padding:11px;border-color:#D4AF37;color:#ffe066;" onclick="saveSettings()">Save Settings</button>
+                <div id="cfg-alert" class="alert-box" style="margin-top:4px;padding:10px;font-size:12px;"></div>
+            </div>
+        </div>
+
+        <!-- Live Jobs Queue -->
+        <h2 class="section-title" style="font-size:24px;margin-bottom:18px;">Live Scan Queue &amp; Logs</h2>
+        <div id="jobs-container" style="margin-bottom:44px;">
+            <p style="color:#888;">Loading job queue...</p>
+        </div>
+
+        <!-- Scanned Videos Table -->
+        <h2 class="section-title" style="font-size:24px;margin-bottom:18px;">Scanned YouTube Videos</h2>
+        <div style="background:#1a1a1a;border:1px solid #333;border-radius:8px;overflow-x:auto;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Video</th>
+                        <th>Channel</th>
+                        <th>Map</th>
+                        <th>Lineups</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="videos-tbody">
+                    <tr><td colspan="6" style="color:#888;text-align:center;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <footer class="beta-footer" data-text="footerText">
+        BETA 2.0 · AI YOUTUBE LINEUP SCANNER
+    </footer>
+
+    <script>
+        const PRESETS = [
+            { label: "Ascent Recon", q: "valorant sova ascent recon lineups", map: "ascent" },
+            { label: "Haven Recon", q: "valorant sova haven recon dart lineups", map: "haven" },
+            { label: "Bind Recon", q: "valorant sova bind recon lineups", map: "bind" },
+            { label: "Icebox Sova", q: "valorant sova icebox recon lineups", map: "icebox" },
+            { label: "Shock Darts", q: "valorant sova double shock dart lineups", map: "" },
+            { label: "Breeze Sova", q: "valorant sova breeze recon lineups", map: "breeze" },
+            { label: "Lotus Sova", q: "valorant sova lotus recon lineups", map: "lotus" },
+            { label: "Sunset Sova", q: "valorant sova sunset recon lineups", map: "sunset" },
+            { label: "Abyss Sova", q: "valorant sova abyss recon lineups", map: "abyss" },
+            { label: "Corrode Sova", q: "valorant sova corrode recon lineups", map: "corrode" },
+        ];
+
+        let pollTimer = null;
+        let selectedPresetMap = "";
+
+        function showAlert(id, text, ok) {
+            const box = document.getElementById(id);
+            box.className = `alert-box ${ok ? "alert-success" : "alert-error"}`;
+            box.innerText = text;
+            box.style.display = "block";
+        }
+
+        function initControls() {
+            const mapSel = document.getElementById("scan-map");
+            window.ALL_MAPS.forEach(m => {
+                const o = document.createElement("option");
+                o.value = m.slug;
+                o.innerText = m.name;
+                mapSel.appendChild(o);
+            });
+
+            const chips = document.getElementById("preset-chips");
+            PRESETS.forEach(p => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "pill-btn";
+                b.innerText = p.label;
+                b.onclick = () => {
+                    document.getElementById("disc-query").value = p.q;
+                    selectedPresetMap = p.map;
+                };
+                chips.appendChild(b);
+            });
+
+            // Apply optional ?map=&agent= deep link from lineup.html
+            const params = new URLSearchParams(window.location.search);
+            const m = (params.get("map") || "").toLowerCase();
+            const ag = (params.get("agent") || "").toLowerCase();
+            if (m && window.ALL_MAPS.some(x => x.slug === m)) {
+                mapSel.value = m;
+                selectedPresetMap = m;
+                document.getElementById("disc-query").value = `valorant ${ag || "sova"} ${m} lineups`;
+            }
+            if (ag) {
+                const sa = document.getElementById("scan-agent");
+                const da = document.getElementById("disc-agent");
+                if ([...sa.options].some(o => o.value === ag)) sa.value = ag;
+                if ([...da.options].some(o => o.value === ag)) da.value = ag;
+            }
+
+            document.getElementById("cfg-api-url").value = getApiBase();
+            document.getElementById("btn-export-js").href = `${getApiBase()}/api/lineups.js`;
+            if (getAdminToken()) {
+                document.getElementById("admin-token-box").value = getAdminToken();
+                document.getElementById("btn-auth-toggle").innerText = "✓ Unlocked";
+            }
+        }
+
+        async function saveAndVerifyToken() {
+            const tok = document.getElementById("admin-token-box").value.trim();
+            if (!tok) {
+                setAdminToken("");
+                document.getElementById("btn-auth-toggle").innerText = "Unlock";
+                return;
+            }
+            setAdminToken(tok);
+            try {
+                await apiFetch("/api/auth/verify", { method: "POST", auth: true });
+                document.getElementById("btn-auth-toggle").innerText = "✓ Unlocked";
+                await loadAdminSettings();
+            } catch (err) {
+                setAdminToken("");
+                document.getElementById("btn-auth-toggle").innerText = "Unlock";
+                alert("Invalid admin token: " + err.message);
+            }
+        }
+
+        async function loadAdminSettings() {
+            if (!getAdminToken()) return;
+            try {
+                const cfg = await apiFetch("/api/settings", { auth: true });
+                document.getElementById("cfg-auto-enabled").checked = Boolean(cfg.auto_scan_enabled);
+                document.getElementById("cfg-interval").value = cfg.auto_scan_interval_hours || 12;
+                document.getElementById("cfg-per-run").value = cfg.auto_scan_videos_per_run || 2;
+                const ms = document.getElementById("cfg-model");
+                if (cfg.gemini_model && [...ms.options].some(o => o.value === cfg.gemini_model)) {
+                    ms.value = cfg.gemini_model;
+                }
+            } catch (_) {}
+        }
+
+        async function saveSettings() {
+            const customUrl = document.getElementById("cfg-api-url").value.trim();
+            if (customUrl) {
+                setApiBase(customUrl);
+                document.getElementById("btn-export-js").href = `${getApiBase()}/api/lineups.js`;
+            }
+            if (!getAdminToken()) {
+                showAlert("cfg-alert", "Unlock with your Admin Token at the top right first.", false);
+                return;
+            }
+            const body = {
+                auto_scan_enabled: document.getElementById("cfg-auto-enabled").checked,
+                auto_scan_interval_hours: Number(document.getElementById("cfg-interval").value || 12),
+                auto_scan_videos_per_run: Number(document.getElementById("cfg-per-run").value || 2),
+                gemini_model: document.getElementById("cfg-model").value,
+            };
+            const key = document.getElementById("cfg-gemini-key").value.trim();
+            if (key) body.gemini_api_key = key;
+            try {
+                const res = await apiFetch("/api/settings", { method: "PUT", auth: true, body });
+                document.getElementById("cfg-gemini-key").value = "";
+                showAlert(
+                    "cfg-alert",
+                    `Saved! Gemini ${res.gemini_configured ? "configured ✓" : "missing"} · Auto-scan ${res.auto_scan_enabled ? "ON" : "OFF"}.`,
+                    true
+                );
+                refreshAll();
+            } catch (err) {
+                showAlert("cfg-alert", err.message, false);
+            }
+        }
+
+        async function queueUrlScan() {
+            const url = document.getElementById("scan-url").value.trim();
+            if (!url) return showAlert("url-alert", "Paste a YouTube URL first.", false);
+            if (!getAdminToken()) return showAlert("url-alert", "Enter & Unlock your Admin Token at the top right first.", false);
+            try {
+                const res = await apiFetch("/api/scan/url", {
+                    method: "POST",
+                    auth: true,
+                    body: {
+                        url,
+                        agent_focus: document.getElementById("scan-agent").value,
+                        map_hint: document.getElementById("scan-map").value || null,
+                        force: document.getElementById("scan-force").checked,
+                        max_playlist_items: Number(document.getElementById("scan-pl-limit").value || 5),
+                    },
+                });
+                const msg = res.queued > 0
+                    ? `Queued ${res.queued} video scan job(s)!${res.skipped_already_scanned ? ` (${res.skipped_already_scanned} already scanned)` : ""}`
+                    : `Skipped — already scanned. Check "Force re-scan" to run again.`;
+                showAlert("url-alert", msg, res.queued > 0);
+                document.getElementById("scan-url").value = "";
+                refreshAll();
+            } catch (err) {
+                showAlert("url-alert", err.message, false);
+            }
+        }
+
+        async function queueDiscoverScan() {
+            const query = document.getElementById("disc-query").value.trim();
+            if (!query) return showAlert("disc-alert", "Enter a search query first.", false);
+            if (!getAdminToken()) return showAlert("disc-alert", "Enter & Unlock your Admin Token at the top right first.", false);
+            showAlert("disc-alert", "Searching YouTube for unseen videos...", true);
+            try {
+                const res = await apiFetch("/api/scan/discover", {
+                    method: "POST",
+                    auth: true,
+                    body: {
+                        query,
+                        count: Number(document.getElementById("disc-count").value || 2),
+                        agent_focus: document.getElementById("disc-agent").value,
+                        map_hint: selectedPresetMap || null,
+                    },
+                });
+                showAlert(
+                    "disc-alert",
+                    `Found ${res.candidates_found} candidates → queued ${res.queued} brand-new video(s)!`,
+                    res.queued > 0
+                );
+                refreshAll();
+            } catch (err) {
+                showAlert("disc-alert", err.message, false);
+            }
+        }
+
+        async function rescanVideo(url) {
+            if (!getAdminToken()) return alert("Unlock with your Admin Token first.");
+            try {
+                await apiFetch("/api/scan/url", {
+                    method: "POST",
+                    auth: true,
+                    body: { url, agent_focus: "sova", force: true },
+                });
+                refreshAll();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        async function deleteVideo(videoId, title) {
+            if (!getAdminToken()) return alert("Unlock with your Admin Token first.");
+            if (!confirm(`Delete scanned video "${title}" and ALL of its lineups?`)) return;
+            try {
+                await apiFetch(`/api/videos/${encodeURIComponent(videoId)}?delete_lineups=true`, {
+                    method: "DELETE",
+                    auth: true,
+                });
+                refreshAll();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        function renderJobs(jobs) {
+            const box = document.getElementById("jobs-container");
+            if (!jobs.length) {
+                box.innerHTML = `<p style="color:#888;">No scan jobs yet. Paste a YouTube Sova lineup link above or click <strong>Find &amp; Scan New Videos</strong>.</p>`;
+                return;
+            }
+            box.innerHTML = jobs.map(j => {
+                const badgeCls = j.status === "completed" ? "badge-verified"
+                    : j.status === "failed" ? "badge-atk"
+                    : j.status === "running" ? "badge-ai"
+                    : "badge-est";
+                const links = (j.lineup_ids || []).map(id =>
+                    `<a href="lineup.html?id=${encodeURIComponent(id)}" class="pill-btn" style="text-decoration:none;border-color:#4CAF50;color:#8ce99a;font-size:10px;">Open ${escHtml(id)} ↗</a>`
+                ).join(" ");
+                const errLine = j.error ? `<div style="color:#fca5a5;font-size:12px;margin-top:6px;">Error: ${escHtml(j.error)}</div>` : "";
+                const logsTxt = (j.logs || []).slice(-8).join("\n");
+                return `
+                    <div class="job-card ${escHtml(j.status)}">
+                        <div class="job-top">
+                            <span class="job-title">${escHtml(j.video_title || j.source)}</span>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <span class="meta-badge">${escHtml(j.agent_focus.toUpperCase())}</span>
+                                <span class="meta-badge ${badgeCls}">${escHtml(j.status.toUpperCase())} · ${j.progress_pct}%</span>
+                            </div>
+                        </div>
+                        <div style="font-size:12px;color:#bbb;">${escHtml(j.stage)}</div>
+                        <div class="progress-track"><div class="progress-fill" style="width:${j.progress_pct}%;"></div></div>
+                        ${errLine}
+                        ${links ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">${links}</div>` : ""}
+                        ${logsTxt ? `<div class="job-logs">${escHtml(logsTxt)}</div>` : ""}
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderVideos(videos) {
+            const tb = document.getElementById("videos-tbody");
+            if (!videos.length) {
+                tb.innerHTML = `<tr><td colspan="6" style="color:#888;text-align:center;">No videos scanned yet.</td></tr>`;
+                return;
+            }
+            tb.innerHTML = videos.map(v => `
+                <tr>
+                    <td>
+                        <a href="${escHtml(v.url)}" target="_blank" rel="noopener noreferrer" style="color:#eee;text-decoration:none;font-weight:600;">
+                            ${escHtml(v.title || v.video_id)} ↗
+                        </a>
+                    </td>
+                    <td style="color:#aaa;">${escHtml(v.channel || "—")}</td>
+                    <td style="text-transform:uppercase;color:#D4AF37;font-family:Oswald,sans-serif;">${escHtml(v.primary_map || "—")}</td>
+                    <td><strong>${v.lineups_found}</strong></td>
+                    <td><span class="meta-badge ${v.status === "scanned" ? "badge-cv" : "badge-est"}">${escHtml(v.status)}</span></td>
+                    <td style="white-space:nowrap;">
+                        <button class="pill-btn" data-url="${escHtml(v.url)}" onclick="rescanVideo(this.dataset.url)">↻ Re-scan</button>
+                        <button class="pill-btn" style="border-color:#c62828;color:#fca5a5;" data-vid="${escHtml(v.video_id)}" data-title="${escHtml(v.title || v.video_id)}" onclick="deleteVideo(this.dataset.vid, this.dataset.title)">Delete</button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        async function refreshAll() {
+            const badge = document.getElementById("conn-badge");
+            let hasActive = false;
+            try {
+                const [stats, jobsRes, vidsRes] = await Promise.all([
+                    apiFetch("/api/stats"),
+                    apiFetch("/api/jobs?limit=20"),
+                    apiFetch("/api/videos?limit=50"),
+                ]);
+                badge.className = stats.gemini_configured ? "api-status-dot online" : "api-status-dot warn";
+                badge.innerText = stats.gemini_configured ? "Pi 5 Ready · Gemini OK" : "Pi 5 Online · Need Gemini Key";
+                document.getElementById("gemini-warn-banner").style.display = stats.gemini_configured ? "none" : "block";
+
+                document.getElementById("st-lineups").innerText = stats.total_lineups;
+                document.getElementById("st-cv").innerText = stats.cv_snapped_lineups;
+                document.getElementById("st-verified").innerText = stats.verified_lineups;
+                document.getElementById("st-videos").innerText = stats.total_videos;
+                document.getElementById("st-jobs").innerText = stats.active_jobs;
+                document.getElementById("st-engine").innerText = stats.opencv_enabled ? "Gemini + OpenCV" : "Gemini Grid";
+
+                renderJobs(jobsRes.jobs || []);
+                renderVideos(vidsRes.videos || []);
+                hasActive = (stats.active_jobs || 0) > 0;
+            } catch (err) {
+                badge.className = "api-status-dot warn";
+                badge.innerText = "Pi 5 Offline";
+                document.getElementById("jobs-container").innerHTML = `<p style="color:#fca5a5;">Could not connect to ${escHtml(getApiBase())}: ${escHtml(err.message)}</p>`;
+            }
+
+            if (pollTimer) clearTimeout(pollTimer);
+            pollTimer = setTimeout(refreshAll, hasActive ? 2500 : 12000);
+        }
+
+        window.addEventListener("DOMContentLoaded", async () => {
+            initControls();
+            await refreshAll();
+            await loadAdminSettings();
+        });
+    </script>
+</body>
+</html>

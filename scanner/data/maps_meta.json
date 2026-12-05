@@ -1,0 +1,2610 @@
+{
+  "abyss": {
+    "slug": "abyss",
+    "name": "Abyss",
+    "uuid": "224b0a95-48b9-f703-1bd8-67aca101a61f",
+    "sites": "A/B Sites",
+    "minimap": "maps/abyss.png",
+    "background": "map_backgrounds/abyss.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 8.1e-05,
+    "yMultiplier": -8.1e-05,
+    "xScalarToAdd": 0.5,
+    "yScalarToAdd": 0.5,
+    "callouts": [
+      {
+        "label": "A Bridge",
+        "super_region": "A",
+        "region": "Bridge",
+        "x": 46.96,
+        "y": 3.83,
+        "on_playable": true
+      },
+      {
+        "label": "A Link",
+        "super_region": "A",
+        "region": "Link",
+        "x": 30.15,
+        "y": 27.32,
+        "on_playable": true
+      },
+      {
+        "label": "A Lobby",
+        "super_region": "A",
+        "region": "Lobby",
+        "x": 77.54,
+        "y": 23.67,
+        "on_playable": true
+      },
+      {
+        "label": "A Secret",
+        "super_region": "A",
+        "region": "Secret",
+        "x": 18.81,
+        "y": 19.42,
+        "on_playable": true
+      },
+      {
+        "label": "A Security",
+        "super_region": "A",
+        "region": "Security",
+        "x": 25.9,
+        "y": 10.31,
+        "on_playable": true
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 48.38,
+        "y": 15.17,
+        "on_playable": true
+      },
+      {
+        "label": "A Tower",
+        "super_region": "A",
+        "region": "Tower",
+        "x": 48.99,
+        "y": 25.5,
+        "on_playable": true
+      },
+      {
+        "label": "A Vent",
+        "super_region": "A",
+        "region": "Vent",
+        "x": 47.37,
+        "y": 36.23,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 90.09,
+        "y": 42.3,
+        "on_playable": true
+      },
+      {
+        "label": "B Danger",
+        "super_region": "B",
+        "region": "Danger",
+        "x": 55.67,
+        "y": 97.39,
+        "on_playable": true
+      },
+      {
+        "label": "B Link",
+        "super_region": "B",
+        "region": "Link",
+        "x": 30.96,
+        "y": 66.2,
+        "on_playable": true
+      },
+      {
+        "label": "B Main",
+        "super_region": "B",
+        "region": "Main",
+        "x": 62.35,
+        "y": 86.04,
+        "on_playable": true
+      },
+      {
+        "label": "B Nest",
+        "super_region": "B",
+        "region": "Nest",
+        "x": 67.42,
+        "y": 90.3,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 40.48,
+        "y": 85.84,
+        "on_playable": true
+      },
+      {
+        "label": "B Tower",
+        "super_region": "B",
+        "region": "Tower",
+        "x": 29.75,
+        "y": 81.79,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 7.27,
+        "y": 42.3,
+        "on_playable": true
+      },
+      {
+        "label": "Lobby",
+        "super_region": "B",
+        "region": "Lobby",
+        "x": 82.6,
+        "y": 79.56,
+        "on_playable": true
+      },
+      {
+        "label": "Main",
+        "super_region": "A",
+        "region": "Main",
+        "x": 63.37,
+        "y": 19.22,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Bend",
+        "super_region": "Mid",
+        "region": "Bend",
+        "x": 58.71,
+        "y": 63.77,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Bottom",
+        "super_region": "Mid",
+        "region": "Bottom",
+        "x": 54.66,
+        "y": 53.24,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Catwalk",
+        "super_region": "Mid",
+        "region": "Catwalk",
+        "x": 54.25,
+        "y": 45.14,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Library",
+        "super_region": "Mid",
+        "region": "Library",
+        "x": 45.14,
+        "y": 52.63,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Top",
+        "super_region": "Mid",
+        "region": "Top",
+        "x": 30.76,
+        "y": 43.72,
+        "on_playable": true
+      }
+    ]
+  },
+  "ascent": {
+    "slug": "ascent",
+    "name": "Ascent",
+    "uuid": "7eaecc1b-4337-bbf6-6ab9-04b8f06b3319",
+    "sites": "A/B Sites",
+    "minimap": "maps/ascent.png",
+    "background": "map_backgrounds/ascent.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 7e-05,
+    "yMultiplier": -7e-05,
+    "xScalarToAdd": 0.813895,
+    "yScalarToAdd": 0.573242,
+    "callouts": [
+      {
+        "label": "A Lobby",
+        "super_region": "A",
+        "region": "Lobby",
+        "x": 60.29,
+        "y": 25.9,
+        "on_playable": true
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 35.01,
+        "y": 14.25,
+        "on_playable": true
+      },
+      {
+        "label": "A Tree",
+        "super_region": "A",
+        "region": "Tree",
+        "x": 39.82,
+        "y": 29.46,
+        "on_playable": true
+      },
+      {
+        "label": "A Window",
+        "super_region": "A",
+        "region": "Window",
+        "x": 24.12,
+        "y": 29.16,
+        "on_playable": true
+      },
+      {
+        "label": "A Wine",
+        "super_region": "A",
+        "region": "Wine",
+        "x": 48.56,
+        "y": 5.81,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 81.74,
+        "y": 56.9,
+        "on_playable": true
+      },
+      {
+        "label": "B Main",
+        "super_region": "B",
+        "region": "Main",
+        "x": 40.5,
+        "y": 71.21,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 28.55,
+        "y": 73.73,
+        "on_playable": true
+      },
+      {
+        "label": "Boat House",
+        "super_region": "B",
+        "region": "Boat House",
+        "x": 27.05,
+        "y": 88.72,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 13.18,
+        "y": 43.36,
+        "on_playable": true
+      },
+      {
+        "label": "Garden",
+        "super_region": "A",
+        "region": "Garden",
+        "x": 28.53,
+        "y": 30.91,
+        "on_playable": true
+      },
+      {
+        "label": "Lobby",
+        "super_region": "B",
+        "region": "Lobby",
+        "x": 71.66,
+        "y": 67.76,
+        "on_playable": true
+      },
+      {
+        "label": "Main",
+        "super_region": "A",
+        "region": "Main",
+        "x": 48.42,
+        "y": 20.07,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Bottom",
+        "super_region": "Mid",
+        "region": "Bottom",
+        "x": 39.73,
+        "y": 49.47,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Catwalk",
+        "super_region": "Mid",
+        "region": "Catwalk",
+        "x": 52.5,
+        "y": 41.11,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Courtyard",
+        "super_region": "Mid",
+        "region": "Courtyard",
+        "x": 49.28,
+        "y": 48.77,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Cubby",
+        "super_region": "Mid",
+        "region": "Cubby",
+        "x": 45.48,
+        "y": 33.61,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Link",
+        "super_region": "Mid",
+        "region": "Link",
+        "x": 51.43,
+        "y": 61.75,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Market",
+        "super_region": "Mid",
+        "region": "Market",
+        "x": 29.85,
+        "y": 49.7,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Pizza",
+        "super_region": "Mid",
+        "region": "Pizza",
+        "x": 30.55,
+        "y": 44.71,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Top",
+        "super_region": "Mid",
+        "region": "Top",
+        "x": 66.48,
+        "y": 38.05,
+        "on_playable": true
+      },
+      {
+        "label": "Rafters",
+        "super_region": "A",
+        "region": "Rafters",
+        "x": 23.92,
+        "y": 14.41,
+        "on_playable": true
+      }
+    ]
+  },
+  "bind": {
+    "slug": "bind",
+    "name": "Bind",
+    "uuid": "2c9d57ec-4431-9c5e-2939-8f9ef6dd5cba",
+    "sites": "A/B Sites",
+    "minimap": "maps/bind.png",
+    "background": "map_backgrounds/bind.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 5.9e-05,
+    "yMultiplier": -5.9e-05,
+    "xScalarToAdd": 0.576941,
+    "yScalarToAdd": 0.967566,
+    "callouts": [
+      {
+        "label": "A Cubby",
+        "super_region": "A",
+        "region": "Cubby",
+        "x": 58.73,
+        "y": 45.99,
+        "on_playable": true
+      },
+      {
+        "label": "A Exit",
+        "super_region": "A",
+        "region": "Exit",
+        "x": 92.35,
+        "y": 52.21,
+        "on_playable": true
+      },
+      {
+        "label": "A Link",
+        "super_region": "A",
+        "region": "Link",
+        "x": 51.75,
+        "y": 59.2,
+        "on_playable": true
+      },
+      {
+        "label": "A Lobby",
+        "super_region": "A",
+        "region": "Lobby",
+        "x": 76.33,
+        "y": 60.69,
+        "on_playable": true
+      },
+      {
+        "label": "A Short",
+        "super_region": "A",
+        "region": "Short",
+        "x": 62.44,
+        "y": 49.65,
+        "on_playable": true
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 73.41,
+        "y": 33.34,
+        "on_playable": true
+      },
+      {
+        "label": "A Teleporter",
+        "super_region": "A",
+        "region": "Teleporter",
+        "x": 60.58,
+        "y": 41.11,
+        "on_playable": true
+      },
+      {
+        "label": "A Tower",
+        "super_region": "A",
+        "region": "Tower",
+        "x": 72.78,
+        "y": 20.81,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Cave",
+        "super_region": "Attacker Side",
+        "region": "Cave",
+        "x": 59.21,
+        "y": 73.63,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 58.15,
+        "y": 95.8,
+        "on_playable": false
+      },
+      {
+        "label": "B Exit",
+        "super_region": "B",
+        "region": "Exit",
+        "x": 47.29,
+        "y": 44.12,
+        "on_playable": true
+      },
+      {
+        "label": "B Fountain",
+        "super_region": "B",
+        "region": "Fountain",
+        "x": 25.89,
+        "y": 62.91,
+        "on_playable": true
+      },
+      {
+        "label": "B Garden",
+        "super_region": "B",
+        "region": "Garden",
+        "x": 24.67,
+        "y": 42.81,
+        "on_playable": true
+      },
+      {
+        "label": "B Hall",
+        "super_region": "B",
+        "region": "Hall",
+        "x": 28.54,
+        "y": 20.16,
+        "on_playable": true
+      },
+      {
+        "label": "B Link",
+        "super_region": "B",
+        "region": "Link",
+        "x": 42.23,
+        "y": 59.22,
+        "on_playable": true
+      },
+      {
+        "label": "B Long",
+        "super_region": "B",
+        "region": "Long",
+        "x": 19.27,
+        "y": 51.52,
+        "on_playable": true
+      },
+      {
+        "label": "B Short",
+        "super_region": "B",
+        "region": "Short",
+        "x": 39.66,
+        "y": 52.95,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 29.19,
+        "y": 31.22,
+        "on_playable": true
+      },
+      {
+        "label": "B Teleporter",
+        "super_region": "B",
+        "region": "Teleporter",
+        "x": 15.07,
+        "y": 43.49,
+        "on_playable": true
+      },
+      {
+        "label": "B Window",
+        "super_region": "B",
+        "region": "Window",
+        "x": 32.27,
+        "y": 44.68,
+        "on_playable": true
+      },
+      {
+        "label": "Bath",
+        "super_region": "A",
+        "region": "Bath",
+        "x": 83.95,
+        "y": 43.03,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 51.69,
+        "y": 10.37,
+        "on_playable": true
+      },
+      {
+        "label": "Elbow",
+        "super_region": "B",
+        "region": "Elbow",
+        "x": 15.83,
+        "y": 30.6,
+        "on_playable": true
+      },
+      {
+        "label": "Lamps",
+        "super_region": "A",
+        "region": "Lamps",
+        "x": 58.17,
+        "y": 33.92,
+        "on_playable": true
+      }
+    ]
+  },
+  "breeze": {
+    "slug": "breeze",
+    "name": "Breeze",
+    "uuid": "2fb9a4fd-47b8-4e7d-a969-74b4046ebd53",
+    "sites": "A/B Sites",
+    "minimap": "maps/breeze.png",
+    "background": "map_backgrounds/breeze.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 7e-05,
+    "yMultiplier": -7e-05,
+    "xScalarToAdd": 0.465123,
+    "yScalarToAdd": 0.833078,
+    "callouts": [
+      {
+        "label": "A Bridge",
+        "super_region": "A",
+        "region": "Bridge",
+        "x": 71.19,
+        "y": 24.51,
+        "on_playable": true
+      },
+      {
+        "label": "A Lobby",
+        "super_region": "A",
+        "region": "Lobby",
+        "x": 70.31,
+        "y": 92.06,
+        "on_playable": false
+      },
+      {
+        "label": "A Shop",
+        "super_region": "A",
+        "region": "Shop",
+        "x": 76.26,
+        "y": 68.26,
+        "on_playable": true
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 90.79,
+        "y": 49.53,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 43.36,
+        "y": 87.33,
+        "on_playable": true
+      },
+      {
+        "label": "B Main",
+        "super_region": "B",
+        "region": "Main",
+        "x": 15.36,
+        "y": 58.46,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 6.96,
+        "y": 38.16,
+        "on_playable": true
+      },
+      {
+        "label": "B Tunnel",
+        "super_region": "B",
+        "region": "Tunnel",
+        "x": 36.36,
+        "y": 38.16,
+        "on_playable": true
+      },
+      {
+        "label": "B Wall",
+        "super_region": "B",
+        "region": "Wall",
+        "x": 25.51,
+        "y": 23.46,
+        "on_playable": true
+      },
+      {
+        "label": "B Window",
+        "super_region": "B",
+        "region": "Window",
+        "x": 17.29,
+        "y": 67.73,
+        "on_playable": false
+      },
+      {
+        "label": "Back",
+        "super_region": "B",
+        "region": "Back",
+        "x": 6.79,
+        "y": 30.46,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Arches",
+        "super_region": "Defender Side",
+        "region": "Arches",
+        "x": 37.41,
+        "y": 17.51,
+        "on_playable": false
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 71.19,
+        "y": 21.01,
+        "on_playable": true
+      },
+      {
+        "label": "Elbow",
+        "super_region": "B",
+        "region": "Elbow",
+        "x": 26.21,
+        "y": 50.58,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Bottom",
+        "super_region": "Mid",
+        "region": "Bottom",
+        "x": 49.84,
+        "y": 72.28,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Cannon",
+        "super_region": "Mid",
+        "region": "Cannon",
+        "x": 33.56,
+        "y": 63.01,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Hall",
+        "super_region": "Mid",
+        "region": "Hall",
+        "x": 63.95,
+        "y": 53.51,
+        "on_playable": false
+      },
+      {
+        "label": "Mid Nest",
+        "super_region": "Mid",
+        "region": "Nest",
+        "x": 48.44,
+        "y": 22.76,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Pillar",
+        "super_region": "Mid",
+        "region": "Pillar",
+        "x": 49.84,
+        "y": 54.08,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Top",
+        "super_region": "Mid",
+        "region": "Top",
+        "x": 50.19,
+        "y": 40.08,
+        "on_playable": false
+      },
+      {
+        "label": "Mid Wood Doors",
+        "super_region": "Mid",
+        "region": "Wood Doors",
+        "x": 64.36,
+        "y": 49.53,
+        "on_playable": false
+      },
+      {
+        "label": "Pyramids",
+        "super_region": "A",
+        "region": "Pyramids",
+        "x": 84.66,
+        "y": 46.91,
+        "on_playable": true
+      },
+      {
+        "label": "Ramp",
+        "super_region": "A",
+        "region": "Ramp",
+        "x": 65.59,
+        "y": 32.21,
+        "on_playable": false
+      }
+    ]
+  },
+  "corrode": {
+    "slug": "corrode",
+    "name": "Corrode",
+    "uuid": "1c18ab1f-420d-0d8b-71d0-77ad3c439115",
+    "sites": "A/B Sites",
+    "minimap": "maps/corrode.png",
+    "background": "map_backgrounds/corrode.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 7e-05,
+    "yMultiplier": -7e-05,
+    "xScalarToAdd": 0.526158,
+    "yScalarToAdd": 0.5,
+    "callouts": [
+      {
+        "label": "A Elbow",
+        "super_region": "A",
+        "region": "Elbow",
+        "x": 38.09,
+        "y": 10.92,
+        "on_playable": true
+      },
+      {
+        "label": "A Link",
+        "super_region": "A",
+        "region": "Link",
+        "x": 45.27,
+        "y": 37.52,
+        "on_playable": true
+      },
+      {
+        "label": "A Lobby",
+        "super_region": "A",
+        "region": "Lobby",
+        "x": 70.82,
+        "y": 19.67,
+        "on_playable": false
+      },
+      {
+        "label": "A Pocket",
+        "super_region": "A",
+        "region": "Pocket",
+        "x": 47.02,
+        "y": 10.92,
+        "on_playable": true
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 39.84,
+        "y": 25.79,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 92.34,
+        "y": 50.18,
+        "on_playable": true
+      },
+      {
+        "label": "B Arch",
+        "super_region": "B",
+        "region": "Arch",
+        "x": 21.82,
+        "y": 71.69,
+        "on_playable": true
+      },
+      {
+        "label": "B Link",
+        "super_region": "B",
+        "region": "Link",
+        "x": 39.84,
+        "y": 59.04,
+        "on_playable": true
+      },
+      {
+        "label": "B Main",
+        "super_region": "B",
+        "region": "Main",
+        "x": 57.87,
+        "y": 69.02,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 44.39,
+        "y": 69.02,
+        "on_playable": true
+      },
+      {
+        "label": "B Tower",
+        "super_region": "B",
+        "region": "Tower",
+        "x": 32.14,
+        "y": 74.62,
+        "on_playable": true
+      },
+      {
+        "label": "Crane",
+        "super_region": "A",
+        "region": "Crane",
+        "x": 24.3,
+        "y": 20.35,
+        "on_playable": false
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 12.37,
+        "y": 49.94,
+        "on_playable": true
+      },
+      {
+        "label": "Elbow",
+        "super_region": "B",
+        "region": "Elbow",
+        "x": 32.14,
+        "y": 89.14,
+        "on_playable": true
+      },
+      {
+        "label": "Lobby",
+        "super_region": "B",
+        "region": "Lobby",
+        "x": 72.04,
+        "y": 61.67,
+        "on_playable": true
+      },
+      {
+        "label": "Main",
+        "super_region": "A",
+        "region": "Main",
+        "x": 61.19,
+        "y": 8.47,
+        "on_playable": false
+      },
+      {
+        "label": "Mid Bottom",
+        "super_region": "Mid",
+        "region": "Bottom",
+        "x": 53.84,
+        "y": 49.07,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Stairs",
+        "super_region": "Mid",
+        "region": "Stairs",
+        "x": 42.29,
+        "y": 49.07,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Top",
+        "super_region": "Mid",
+        "region": "Top",
+        "x": 39.84,
+        "y": 49.07,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Window",
+        "super_region": "Mid",
+        "region": "Window",
+        "x": 30.92,
+        "y": 49.07,
+        "on_playable": true
+      },
+      {
+        "label": "Yard",
+        "super_region": "A",
+        "region": "Yard",
+        "x": 47.02,
+        "y": 19.67,
+        "on_playable": true
+      }
+    ]
+  },
+  "fracture": {
+    "slug": "fracture",
+    "name": "Fracture",
+    "uuid": "b529448b-4d60-346e-e89e-00a4c527a405",
+    "sites": "A/B Sites",
+    "minimap": "maps/fracture.png",
+    "background": "map_backgrounds/fracture.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 7.8e-05,
+    "yMultiplier": -7.8e-05,
+    "xScalarToAdd": 0.556952,
+    "yScalarToAdd": 1.155886,
+    "callouts": [
+      {
+        "label": "A Dish",
+        "super_region": "A",
+        "region": "Dish",
+        "x": 66.55,
+        "y": 27.47,
+        "on_playable": true
+      },
+      {
+        "label": "A Door",
+        "super_region": "A",
+        "region": "Door",
+        "x": 70.83,
+        "y": 70.29,
+        "on_playable": true
+      },
+      {
+        "label": "A Drop",
+        "super_region": "A",
+        "region": "Drop",
+        "x": 77.74,
+        "y": 43.0,
+        "on_playable": true
+      },
+      {
+        "label": "A Link",
+        "super_region": "A",
+        "region": "Link",
+        "x": 65.85,
+        "y": 48.68,
+        "on_playable": true
+      },
+      {
+        "label": "A Rope",
+        "super_region": "A",
+        "region": "Rope",
+        "x": 63.91,
+        "y": 63.81,
+        "on_playable": true
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 82.01,
+        "y": 52.21,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Bridge",
+        "super_region": "Attacker Side",
+        "region": "Bridge",
+        "x": 49.8,
+        "y": 12.6,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 48.3,
+        "y": 81.69,
+        "on_playable": true
+      },
+      {
+        "label": "B Arcade",
+        "super_region": "B",
+        "region": "Arcade",
+        "x": 23.1,
+        "y": 36.18,
+        "on_playable": true
+      },
+      {
+        "label": "B Canteen",
+        "super_region": "B",
+        "region": "Canteen",
+        "x": 31.22,
+        "y": 60.12,
+        "on_playable": true
+      },
+      {
+        "label": "B Generator",
+        "super_region": "B",
+        "region": "Generator",
+        "x": 29.33,
+        "y": 50.36,
+        "on_playable": true
+      },
+      {
+        "label": "B Link",
+        "super_region": "B",
+        "region": "Link",
+        "x": 34.32,
+        "y": 43.84,
+        "on_playable": true
+      },
+      {
+        "label": "B Main",
+        "super_region": "B",
+        "region": "Main",
+        "x": 14.02,
+        "y": 69.05,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 9.35,
+        "y": 51.8,
+        "on_playable": true
+      },
+      {
+        "label": "B Tower",
+        "super_region": "B",
+        "region": "Tower",
+        "x": 12.01,
+        "y": 44.18,
+        "on_playable": true
+      },
+      {
+        "label": "B Tree",
+        "super_region": "B",
+        "region": "Tree",
+        "x": 23.64,
+        "y": 76.86,
+        "on_playable": true
+      },
+      {
+        "label": "B Tunnel",
+        "super_region": "B",
+        "region": "Tunnel",
+        "x": 24.04,
+        "y": 57.85,
+        "on_playable": true
+      },
+      {
+        "label": "Bench",
+        "super_region": "B",
+        "region": "Bench",
+        "x": 33.1,
+        "y": 26.1,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 50.41,
+        "y": 44.17,
+        "on_playable": true
+      },
+      {
+        "label": "Gate",
+        "super_region": "A",
+        "region": "Gate",
+        "x": 67.9,
+        "y": 14.48,
+        "on_playable": true
+      },
+      {
+        "label": "Hall",
+        "super_region": "A",
+        "region": "Hall",
+        "x": 71.74,
+        "y": 76.09,
+        "on_playable": true
+      },
+      {
+        "label": "Main",
+        "super_region": "A",
+        "region": "Main",
+        "x": 82.61,
+        "y": 69.73,
+        "on_playable": true
+      }
+    ]
+  },
+  "haven": {
+    "slug": "haven",
+    "name": "Haven",
+    "uuid": "2bee0dc9-4ffe-519b-1cbd-7fbe763a6047",
+    "sites": "A/B/C Sites",
+    "minimap": "maps/haven.png",
+    "background": "map_backgrounds/haven.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 7.5e-05,
+    "yMultiplier": -7.5e-05,
+    "xScalarToAdd": 1.09345,
+    "yScalarToAdd": 0.642728,
+    "callouts": [
+      {
+        "label": "A Link",
+        "super_region": "A",
+        "region": "Link",
+        "x": 28.98,
+        "y": 32.44,
+        "on_playable": true
+      },
+      {
+        "label": "A Lobby",
+        "super_region": "A",
+        "region": "Lobby",
+        "x": 62.39,
+        "y": 38.48,
+        "on_playable": true
+      },
+      {
+        "label": "A Long",
+        "super_region": "A",
+        "region": "Long",
+        "x": 57.59,
+        "y": 17.7,
+        "on_playable": true
+      },
+      {
+        "label": "A Sewer",
+        "super_region": "A",
+        "region": "Sewer",
+        "x": 49.98,
+        "y": 38.38,
+        "on_playable": true
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 40.15,
+        "y": 16.95,
+        "on_playable": true
+      },
+      {
+        "label": "A Tower",
+        "super_region": "A",
+        "region": "Tower",
+        "x": 30.8,
+        "y": 13.86,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 89.52,
+        "y": 51.21,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 40.11,
+        "y": 50.14,
+        "on_playable": true
+      },
+      {
+        "label": "Back",
+        "super_region": "B",
+        "region": "Back",
+        "x": 29.36,
+        "y": 49.53,
+        "on_playable": true
+      },
+      {
+        "label": "C Garage",
+        "super_region": "C",
+        "region": "Garage",
+        "x": 49.35,
+        "y": 62.92,
+        "on_playable": true
+      },
+      {
+        "label": "C Link",
+        "super_region": "C",
+        "region": "Link",
+        "x": 34.31,
+        "y": 64.93,
+        "on_playable": true
+      },
+      {
+        "label": "C Lobby",
+        "super_region": "C",
+        "region": "Lobby",
+        "x": 66.44,
+        "y": 76.59,
+        "on_playable": false
+      },
+      {
+        "label": "C Long",
+        "super_region": "C",
+        "region": "Long",
+        "x": 64.41,
+        "y": 89.45,
+        "on_playable": false
+      },
+      {
+        "label": "C Site",
+        "super_region": "C",
+        "region": "Site",
+        "x": 41.77,
+        "y": 82.11,
+        "on_playable": true
+      },
+      {
+        "label": "C Window",
+        "super_region": "C",
+        "region": "Window",
+        "x": 41.9,
+        "y": 64.35,
+        "on_playable": true
+      },
+      {
+        "label": "Cubby",
+        "super_region": "C",
+        "region": "Cubby",
+        "x": 60.13,
+        "y": 80.17,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 13.98,
+        "y": 42.18,
+        "on_playable": true
+      },
+      {
+        "label": "Garden",
+        "super_region": "A",
+        "region": "Garden",
+        "x": 74.22,
+        "y": 41.02,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Courtyard",
+        "super_region": "Mid",
+        "region": "Courtyard",
+        "x": 59.0,
+        "y": 50.61,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Doors",
+        "super_region": "Mid",
+        "region": "Doors",
+        "x": 62.37,
+        "y": 63.14,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Window",
+        "super_region": "Mid",
+        "region": "Window",
+        "x": 67.59,
+        "y": 49.65,
+        "on_playable": true
+      }
+    ]
+  },
+  "icebox": {
+    "slug": "icebox",
+    "name": "Icebox",
+    "uuid": "e2ad5c54-4114-a870-9641-8ea21279579a",
+    "sites": "A/B Sites",
+    "minimap": "maps/icebox.png",
+    "background": "map_backgrounds/icebox.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 7.2e-05,
+    "yMultiplier": -7.2e-05,
+    "xScalarToAdd": 0.460214,
+    "yScalarToAdd": 0.304687,
+    "callouts": [
+      {
+        "label": "A Belt",
+        "super_region": "A",
+        "region": "Belt",
+        "x": 39.9,
+        "y": 82.31,
+        "on_playable": true
+      },
+      {
+        "label": "A Nest",
+        "super_region": "A",
+        "region": "Nest",
+        "x": 52.5,
+        "y": 78.35,
+        "on_playable": true
+      },
+      {
+        "label": "A Pipes",
+        "super_region": "A",
+        "region": "Pipes",
+        "x": 49.26,
+        "y": 74.75,
+        "on_playable": true
+      },
+      {
+        "label": "A Screen",
+        "super_region": "A",
+        "region": "Screen",
+        "x": 69.96,
+        "y": 67.19,
+        "on_playable": true
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 69.06,
+        "y": 76.55,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 13.98,
+        "y": 58.73,
+        "on_playable": true
+      },
+      {
+        "label": "B Fence",
+        "super_region": "B",
+        "region": "Fence",
+        "x": 71.91,
+        "y": 27.86,
+        "on_playable": false
+      },
+      {
+        "label": "B Garage",
+        "super_region": "B",
+        "region": "Garage",
+        "x": 35.76,
+        "y": 39.47,
+        "on_playable": true
+      },
+      {
+        "label": "B Green",
+        "super_region": "B",
+        "region": "Green",
+        "x": 40.98,
+        "y": 33.71,
+        "on_playable": true
+      },
+      {
+        "label": "B Hall",
+        "super_region": "B",
+        "region": "Hall",
+        "x": 67.98,
+        "y": 28.31,
+        "on_playable": true
+      },
+      {
+        "label": "B Hut",
+        "super_region": "B",
+        "region": "Hut",
+        "x": 77.7,
+        "y": 40.73,
+        "on_playable": true
+      },
+      {
+        "label": "B Kitchen",
+        "super_region": "B",
+        "region": "Kitchen",
+        "x": 70.53,
+        "y": 46.46,
+        "on_playable": true
+      },
+      {
+        "label": "B Orange",
+        "super_region": "B",
+        "region": "Orange",
+        "x": 58.26,
+        "y": 35.02,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 64.56,
+        "y": 18.05,
+        "on_playable": true
+      },
+      {
+        "label": "B Snow Pile",
+        "super_region": "B",
+        "region": "Snow Pile",
+        "x": 64.02,
+        "y": 43.25,
+        "on_playable": true
+      },
+      {
+        "label": "B Snowman",
+        "super_region": "B",
+        "region": "Snowman",
+        "x": 74.54,
+        "y": 14.27,
+        "on_playable": true
+      },
+      {
+        "label": "B Yellow",
+        "super_region": "B",
+        "region": "Yellow",
+        "x": 45.84,
+        "y": 15.71,
+        "on_playable": true
+      },
+      {
+        "label": "Back",
+        "super_region": "B",
+        "region": "Back",
+        "x": 76.76,
+        "y": 28.66,
+        "on_playable": true
+      },
+      {
+        "label": "Cubby",
+        "super_region": "B",
+        "region": "Cubby",
+        "x": 39.0,
+        "y": 22.91,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 96.96,
+        "y": 57.47,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Blue",
+        "super_region": "Mid",
+        "region": "Blue",
+        "x": 53.04,
+        "y": 50.81,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Boiler",
+        "super_region": "Mid",
+        "region": "Boiler",
+        "x": 67.08,
+        "y": 54.77,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Pallet",
+        "super_region": "Mid",
+        "region": "Pallet",
+        "x": 58.8,
+        "y": 62.51,
+        "on_playable": true
+      },
+      {
+        "label": "Rafters",
+        "super_region": "A",
+        "region": "Rafters",
+        "x": 76.62,
+        "y": 76.91,
+        "on_playable": true
+      },
+      {
+        "label": "Tube",
+        "super_region": "B",
+        "region": "Tube",
+        "x": 55.2,
+        "y": 47.03,
+        "on_playable": true
+      }
+    ]
+  },
+  "lotus": {
+    "slug": "lotus",
+    "name": "Lotus",
+    "uuid": "2fe4ed3a-450a-948b-6d6b-e89a78e680a9",
+    "sites": "A/B/C Sites",
+    "minimap": "maps/lotus.png",
+    "background": "map_backgrounds/lotus.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 7.2e-05,
+    "yMultiplier": -7.2e-05,
+    "xScalarToAdd": 0.454789,
+    "yScalarToAdd": 0.917752,
+    "callouts": [
+      {
+        "label": "A Door",
+        "super_region": "A",
+        "region": "Door",
+        "x": 82.95,
+        "y": 51.39,
+        "on_playable": true
+      },
+      {
+        "label": "A Drop",
+        "super_region": "A",
+        "region": "Drop",
+        "x": 89.35,
+        "y": 23.26,
+        "on_playable": true
+      },
+      {
+        "label": "A Hut",
+        "super_region": "A",
+        "region": "Hut",
+        "x": 85.49,
+        "y": 34.77,
+        "on_playable": false
+      },
+      {
+        "label": "A Link",
+        "super_region": "A",
+        "region": "Link",
+        "x": 60.51,
+        "y": 48.5,
+        "on_playable": true
+      },
+      {
+        "label": "A Lobby",
+        "super_region": "A",
+        "region": "Lobby",
+        "x": 66.55,
+        "y": 72.44,
+        "on_playable": true
+      },
+      {
+        "label": "A Root",
+        "super_region": "A",
+        "region": "Root",
+        "x": 69.2,
+        "y": 60.09,
+        "on_playable": true
+      },
+      {
+        "label": "A Rubble",
+        "super_region": "A",
+        "region": "Rubble",
+        "x": 80.89,
+        "y": 60.09,
+        "on_playable": true
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 85.49,
+        "y": 36.08,
+        "on_playable": false
+      },
+      {
+        "label": "A Top",
+        "super_region": "A",
+        "region": "Top",
+        "x": 81.81,
+        "y": 25.1,
+        "on_playable": true
+      },
+      {
+        "label": "A Tree",
+        "super_region": "A",
+        "region": "Tree",
+        "x": 85.49,
+        "y": 47.5,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 51.08,
+        "y": 81.69,
+        "on_playable": true
+      },
+      {
+        "label": "B Main",
+        "super_region": "B",
+        "region": "Main",
+        "x": 45.13,
+        "y": 56.66,
+        "on_playable": true
+      },
+      {
+        "label": "B Pillars",
+        "super_region": "B",
+        "region": "Pillars",
+        "x": 50.29,
+        "y": 66.1,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 50.29,
+        "y": 45.93,
+        "on_playable": true
+      },
+      {
+        "label": "B Upper",
+        "super_region": "B",
+        "region": "Upper",
+        "x": 56.4,
+        "y": 36.46,
+        "on_playable": true
+      },
+      {
+        "label": "C Bend",
+        "super_region": "C",
+        "region": "Bend",
+        "x": 7.45,
+        "y": 51.04,
+        "on_playable": true
+      },
+      {
+        "label": "C Door",
+        "super_region": "C",
+        "region": "Door",
+        "x": 32.86,
+        "y": 57.08,
+        "on_playable": true
+      },
+      {
+        "label": "C Gravel",
+        "super_region": "C",
+        "region": "Gravel",
+        "x": 32.86,
+        "y": 27.43,
+        "on_playable": true
+      },
+      {
+        "label": "C Hall",
+        "super_region": "C",
+        "region": "Hall",
+        "x": 14.76,
+        "y": 34.88,
+        "on_playable": true
+      },
+      {
+        "label": "C Link",
+        "super_region": "C",
+        "region": "Link",
+        "x": 35.56,
+        "y": 37.75,
+        "on_playable": true
+      },
+      {
+        "label": "C Lobby",
+        "super_region": "C",
+        "region": "Lobby",
+        "x": 34.13,
+        "y": 81.67,
+        "on_playable": true
+      },
+      {
+        "label": "C Main",
+        "super_region": "C",
+        "region": "Main",
+        "x": 22.81,
+        "y": 53.53,
+        "on_playable": true
+      },
+      {
+        "label": "C Mound",
+        "super_region": "C",
+        "region": "Mound",
+        "x": 34.13,
+        "y": 63.96,
+        "on_playable": false
+      },
+      {
+        "label": "C Site",
+        "super_region": "C",
+        "region": "Site",
+        "x": 14.76,
+        "y": 43.7,
+        "on_playable": true
+      },
+      {
+        "label": "C Waterfall",
+        "super_region": "C",
+        "region": "Waterfall",
+        "x": 31.12,
+        "y": 43.39,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 57.7,
+        "y": 22.03,
+        "on_playable": true
+      },
+      {
+        "label": "Main",
+        "super_region": "A",
+        "region": "Main",
+        "x": 75.43,
+        "y": 53.7,
+        "on_playable": true
+      },
+      {
+        "label": "Stairs",
+        "super_region": "A",
+        "region": "Stairs",
+        "x": 73.28,
+        "y": 32.32,
+        "on_playable": true
+      }
+    ]
+  },
+  "pearl": {
+    "slug": "pearl",
+    "name": "Pearl",
+    "uuid": "fd267378-4d1d-484f-ff52-77821ed10dc2",
+    "sites": "A/B Sites",
+    "minimap": "maps/pearl.png",
+    "background": "map_backgrounds/pearl.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 7.8e-05,
+    "yMultiplier": -7.8e-05,
+    "xScalarToAdd": 0.480469,
+    "yScalarToAdd": 0.916016,
+    "callouts": [
+      {
+        "label": "A Dugout",
+        "super_region": "A",
+        "region": "Dugout",
+        "x": 93.71,
+        "y": 31.85,
+        "on_playable": true
+      },
+      {
+        "label": "A Flowers",
+        "super_region": "A",
+        "region": "Flowers",
+        "x": 67.6,
+        "y": 19.34,
+        "on_playable": false
+      },
+      {
+        "label": "A Link",
+        "super_region": "A",
+        "region": "Link",
+        "x": 77.55,
+        "y": 44.37,
+        "on_playable": false
+      },
+      {
+        "label": "A Secret",
+        "super_region": "A",
+        "region": "Secret",
+        "x": 77.93,
+        "y": 10.03,
+        "on_playable": false
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 91.49,
+        "y": 40.01,
+        "on_playable": true
+      },
+      {
+        "label": "Art",
+        "super_region": "A",
+        "region": "Art",
+        "x": 74.62,
+        "y": 56.02,
+        "on_playable": false
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 43.37,
+        "y": 95.89,
+        "on_playable": false
+      },
+      {
+        "label": "B Hall",
+        "super_region": "B",
+        "region": "Hall",
+        "x": 9.4,
+        "y": 33.14,
+        "on_playable": true
+      },
+      {
+        "label": "B Link",
+        "super_region": "B",
+        "region": "Link",
+        "x": 43.43,
+        "y": 56.48,
+        "on_playable": false
+      },
+      {
+        "label": "B Main",
+        "super_region": "B",
+        "region": "Main",
+        "x": 13.92,
+        "y": 60.01,
+        "on_playable": false
+      },
+      {
+        "label": "B Ramp",
+        "super_region": "B",
+        "region": "Ramp",
+        "x": 18.41,
+        "y": 77.95,
+        "on_playable": false
+      },
+      {
+        "label": "B Screen",
+        "super_region": "B",
+        "region": "Screen",
+        "x": 9.04,
+        "y": 42.77,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 25.82,
+        "y": 46.36,
+        "on_playable": true
+      },
+      {
+        "label": "B Tower",
+        "super_region": "B",
+        "region": "Tower",
+        "x": 25.81,
+        "y": 25.04,
+        "on_playable": false
+      },
+      {
+        "label": "B Tunnel",
+        "super_region": "B",
+        "region": "Tunnel",
+        "x": 31.24,
+        "y": 21.61,
+        "on_playable": false
+      },
+      {
+        "label": "Club",
+        "super_region": "B",
+        "region": "Club",
+        "x": 36.74,
+        "y": 85.36,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Records",
+        "super_region": "Defender Side",
+        "region": "Records",
+        "x": 36.58,
+        "y": 21.61,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 51.0,
+        "y": 5.08,
+        "on_playable": false
+      },
+      {
+        "label": "Defender Side Water",
+        "super_region": "Defender Side",
+        "region": "Water",
+        "x": 62.09,
+        "y": 30.7,
+        "on_playable": false
+      },
+      {
+        "label": "Main",
+        "super_region": "A",
+        "region": "Main",
+        "x": 77.88,
+        "y": 41.93,
+        "on_playable": false
+      },
+      {
+        "label": "Mid Connector",
+        "super_region": "Mid",
+        "region": "Connector",
+        "x": 62.09,
+        "y": 44.43,
+        "on_playable": false
+      },
+      {
+        "label": "Mid Doors",
+        "super_region": "Mid",
+        "region": "Doors",
+        "x": 52.71,
+        "y": 54.93,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Plaza",
+        "super_region": "Mid",
+        "region": "Plaza",
+        "x": 45.51,
+        "y": 70.15,
+        "on_playable": false
+      },
+      {
+        "label": "Mid Shops",
+        "super_region": "Mid",
+        "region": "Shops",
+        "x": 36.74,
+        "y": 85.36,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Top",
+        "super_region": "Mid",
+        "region": "Top",
+        "x": 53.7,
+        "y": 75.42,
+        "on_playable": false
+      },
+      {
+        "label": "Restaurant",
+        "super_region": "A",
+        "region": "Restaurant",
+        "x": 69.99,
+        "y": 57.04,
+        "on_playable": true
+      }
+    ]
+  },
+  "split": {
+    "slug": "split",
+    "name": "Split",
+    "uuid": "d960549e-485c-e861-8d71-aa9d1aed12a2",
+    "sites": "A/B Sites",
+    "minimap": "maps/split.png",
+    "background": "map_backgrounds/split.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 7.8e-05,
+    "yMultiplier": -7.8e-05,
+    "xScalarToAdd": 0.842188,
+    "yScalarToAdd": 0.697578,
+    "callouts": [
+      {
+        "label": "A Lobby",
+        "super_region": "A",
+        "region": "Lobby",
+        "x": 65.05,
+        "y": 16.61,
+        "on_playable": true
+      },
+      {
+        "label": "A Screens",
+        "super_region": "A",
+        "region": "Screens",
+        "x": 15.04,
+        "y": 25.7,
+        "on_playable": true
+      },
+      {
+        "label": "A Sewer",
+        "super_region": "A",
+        "region": "Sewer",
+        "x": 65.75,
+        "y": 31.83,
+        "on_playable": true
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 31.48,
+        "y": 18.37,
+        "on_playable": true
+      },
+      {
+        "label": "A Tower",
+        "super_region": "A",
+        "region": "Tower",
+        "x": 31.58,
+        "y": 33.59,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 84.68,
+        "y": 54.92,
+        "on_playable": true
+      },
+      {
+        "label": "B Alley",
+        "super_region": "B",
+        "region": "Alley",
+        "x": 21.3,
+        "y": 78.79,
+        "on_playable": true
+      },
+      {
+        "label": "B Garage",
+        "super_region": "B",
+        "region": "Garage",
+        "x": 54.2,
+        "y": 86.85,
+        "on_playable": true
+      },
+      {
+        "label": "B Link",
+        "super_region": "B",
+        "region": "Link",
+        "x": 65.73,
+        "y": 69.97,
+        "on_playable": true
+      },
+      {
+        "label": "B Rafters",
+        "super_region": "B",
+        "region": "Rafters",
+        "x": 36.87,
+        "y": 74.73,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 35.35,
+        "y": 86.66,
+        "on_playable": true
+      },
+      {
+        "label": "B Stairs",
+        "super_region": "B",
+        "region": "Stairs",
+        "x": 31.48,
+        "y": 61.48,
+        "on_playable": true
+      },
+      {
+        "label": "B Tower",
+        "super_region": "B",
+        "region": "Tower",
+        "x": 42.96,
+        "y": 68.44,
+        "on_playable": true
+      },
+      {
+        "label": "Back",
+        "super_region": "A",
+        "region": "Back",
+        "x": 22.93,
+        "y": 12.47,
+        "on_playable": true
+      },
+      {
+        "label": "Back",
+        "super_region": "B",
+        "region": "Back",
+        "x": 26.36,
+        "y": 93.99,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 14.29,
+        "y": 53.05,
+        "on_playable": true
+      },
+      {
+        "label": "Lobby",
+        "super_region": "B",
+        "region": "Lobby",
+        "x": 68.75,
+        "y": 79.68,
+        "on_playable": true
+      },
+      {
+        "label": "Main",
+        "super_region": "A",
+        "region": "Main",
+        "x": 49.17,
+        "y": 20.77,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Bottom",
+        "super_region": "Mid",
+        "region": "Bottom",
+        "x": 61.6,
+        "y": 54.76,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Mail",
+        "super_region": "Mid",
+        "region": "Mail",
+        "x": 46.71,
+        "y": 60.75,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Top",
+        "super_region": "Mid",
+        "region": "Top",
+        "x": 48.36,
+        "y": 53.99,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Vent",
+        "super_region": "Mid",
+        "region": "Vent",
+        "x": 42.58,
+        "y": 45.15,
+        "on_playable": true
+      },
+      {
+        "label": "Rafters",
+        "super_region": "A",
+        "region": "Rafters",
+        "x": 35.4,
+        "y": 27.37,
+        "on_playable": true
+      },
+      {
+        "label": "Ramps",
+        "super_region": "A",
+        "region": "Ramps",
+        "x": 47.17,
+        "y": 35.98,
+        "on_playable": true
+      }
+    ]
+  },
+  "summit": {
+    "slug": "summit",
+    "name": "Summit",
+    "uuid": "756da597-416b-c0f2-f47b-afbdf28670bc",
+    "sites": "A/B Sites",
+    "minimap": "maps/summit.png",
+    "background": "map_backgrounds/summit.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 7.5e-05,
+    "yMultiplier": -7.5e-05,
+    "xScalarToAdd": 0.047401,
+    "yScalarToAdd": 0.978891,
+    "callouts": [
+      {
+        "label": "A Link",
+        "super_region": "A",
+        "region": "Link",
+        "x": 65.12,
+        "y": 36.01,
+        "on_playable": true
+      },
+      {
+        "label": "A Lobby",
+        "super_region": "A",
+        "region": "Lobby",
+        "x": 69.43,
+        "y": 74.08,
+        "on_playable": false
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 91.74,
+        "y": 40.33,
+        "on_playable": true
+      },
+      {
+        "label": "Art",
+        "super_region": "A",
+        "region": "Art",
+        "x": 79.18,
+        "y": 26.45,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 3.99,
+        "y": 89.64,
+        "on_playable": false
+      },
+      {
+        "label": "B Drop",
+        "super_region": "B",
+        "region": "Drop",
+        "x": 5.3,
+        "y": 24.01,
+        "on_playable": true
+      },
+      {
+        "label": "B Gym",
+        "super_region": "B",
+        "region": "Gym",
+        "x": 27.99,
+        "y": 18.95,
+        "on_playable": true
+      },
+      {
+        "label": "B Link",
+        "super_region": "B",
+        "region": "Link",
+        "x": 33.05,
+        "y": 41.64,
+        "on_playable": true
+      },
+      {
+        "label": "B Main",
+        "super_region": "B",
+        "region": "Main",
+        "x": 18.62,
+        "y": 49.14,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 15.05,
+        "y": 33.76,
+        "on_playable": true
+      },
+      {
+        "label": "B Tower",
+        "super_region": "B",
+        "region": "Tower",
+        "x": 15.62,
+        "y": 21.58,
+        "on_playable": true
+      },
+      {
+        "label": "B Trophy",
+        "super_region": "B",
+        "region": "Trophy",
+        "x": 32.3,
+        "y": 29.83,
+        "on_playable": true
+      },
+      {
+        "label": "Cave",
+        "super_region": "A",
+        "region": "Cave",
+        "x": 95.68,
+        "y": 26.45,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 51.05,
+        "y": 7.33,
+        "on_playable": true
+      },
+      {
+        "label": "Garden",
+        "super_region": "A",
+        "region": "Garden",
+        "x": 79.18,
+        "y": 40.33,
+        "on_playable": true
+      },
+      {
+        "label": "Hall",
+        "super_region": "A",
+        "region": "Hall",
+        "x": 69.24,
+        "y": 26.45,
+        "on_playable": true
+      },
+      {
+        "label": "Lobby",
+        "super_region": "B",
+        "region": "Lobby",
+        "x": 28.93,
+        "y": 59.45,
+        "on_playable": false
+      },
+      {
+        "label": "Main",
+        "super_region": "A",
+        "region": "Main",
+        "x": 69.43,
+        "y": 56.64,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Bend",
+        "super_region": "Mid",
+        "region": "Bend",
+        "x": 63.62,
+        "y": 49.33,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Bottom",
+        "super_region": "Mid",
+        "region": "Bottom",
+        "x": 48.43,
+        "y": 41.64,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Fountain",
+        "super_region": "Mid",
+        "region": "Fountain",
+        "x": 51.05,
+        "y": 55.33,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Tiles",
+        "super_region": "Mid",
+        "region": "Tiles",
+        "x": 36.49,
+        "y": 60.68,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Top",
+        "super_region": "Mid",
+        "region": "Top",
+        "x": 53.68,
+        "y": 67.7,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Window",
+        "super_region": "Mid",
+        "region": "Window",
+        "x": 48.43,
+        "y": 32.64,
+        "on_playable": true
+      }
+    ]
+  },
+  "sunset": {
+    "slug": "sunset",
+    "name": "Sunset",
+    "uuid": "92584fbe-486a-b1b2-9faa-39b0f486b498",
+    "sites": "A/B Sites",
+    "minimap": "maps/sunset.png",
+    "background": "map_backgrounds/sunset.jpg",
+    "width": 1024,
+    "height": 1024,
+    "xMultiplier": 7.8e-05,
+    "yMultiplier": -7.8e-05,
+    "xScalarToAdd": 0.5,
+    "yScalarToAdd": 0.515625,
+    "callouts": [
+      {
+        "label": "A Elbow",
+        "super_region": "A",
+        "region": "Elbow",
+        "x": 82.76,
+        "y": 50.0,
+        "on_playable": true
+      },
+      {
+        "label": "A Link",
+        "super_region": "A",
+        "region": "Link",
+        "x": 73.4,
+        "y": 34.4,
+        "on_playable": false
+      },
+      {
+        "label": "A Lobby",
+        "super_region": "A",
+        "region": "Lobby",
+        "x": 65.6,
+        "y": 65.6,
+        "on_playable": true
+      },
+      {
+        "label": "A Site",
+        "super_region": "A",
+        "region": "Site",
+        "x": 74.96,
+        "y": 43.76,
+        "on_playable": true
+      },
+      {
+        "label": "Alley",
+        "super_region": "A",
+        "region": "Alley",
+        "x": 78.08,
+        "y": 25.04,
+        "on_playable": true
+      },
+      {
+        "label": "Attacker Side Spawn",
+        "super_region": "Attacker Side",
+        "region": "Spawn",
+        "x": 46.88,
+        "y": 98.56,
+        "on_playable": true
+      },
+      {
+        "label": "B Main",
+        "super_region": "B",
+        "region": "Main",
+        "x": 5.93,
+        "y": 67.16,
+        "on_playable": true
+      },
+      {
+        "label": "B Market",
+        "super_region": "B",
+        "region": "Market",
+        "x": 23.48,
+        "y": 53.12,
+        "on_playable": true
+      },
+      {
+        "label": "B Site",
+        "super_region": "B",
+        "region": "Site",
+        "x": 4.37,
+        "y": 56.24,
+        "on_playable": false
+      },
+      {
+        "label": "Boba",
+        "super_region": "B",
+        "region": "Boba",
+        "x": 12.56,
+        "y": 34.4,
+        "on_playable": true
+      },
+      {
+        "label": "Defender Side Spawn",
+        "super_region": "Defender Side",
+        "region": "Spawn",
+        "x": 34.49,
+        "y": 21.88,
+        "on_playable": false
+      },
+      {
+        "label": "Lobby",
+        "super_region": "B",
+        "region": "Lobby",
+        "x": 29.72,
+        "y": 78.08,
+        "on_playable": false
+      },
+      {
+        "label": "Main",
+        "super_region": "A",
+        "region": "Main",
+        "x": 67.16,
+        "y": 54.68,
+        "on_playable": false
+      },
+      {
+        "label": "Mid Bottom",
+        "super_region": "Mid",
+        "region": "Bottom",
+        "x": 34.2,
+        "y": 65.6,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Courtyard",
+        "super_region": "Mid",
+        "region": "Courtyard",
+        "x": 40.64,
+        "y": 56.24,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Tiles",
+        "super_region": "Mid",
+        "region": "Tiles",
+        "x": 53.12,
+        "y": 65.6,
+        "on_playable": true
+      },
+      {
+        "label": "Mid Top",
+        "super_region": "Mid",
+        "region": "Top",
+        "x": 34.4,
+        "y": 35.96,
+        "on_playable": false
+      }
+    ]
+  }
+}
